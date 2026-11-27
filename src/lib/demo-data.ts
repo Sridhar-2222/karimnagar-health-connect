@@ -1,4 +1,4 @@
-import type { ApplicantRow, AvailableCandidate, JobListing, MemberProfile } from "./domain";
+import type { ApplicantRow, AvailableCandidate, JobListing, MemberProfile, UrgentShift } from "./domain";
 
 export const DEMO_SEEKER: MemberProfile = {
   id: "demo-seeker-1",
@@ -161,6 +161,34 @@ export const DEMO_APPLICANTS: Record<string, ApplicantRow[]> = {
     },
   ],
 };
+
+export const DEMO_URGENT_SHIFTS: UrgentShift[] = [
+  {
+    id: "demo-urgent-1",
+    urgentCode: "URG-0123",
+    employerId: "demo-employer-1",
+    employerName: null,
+    employerPhone: null,
+    employerType: "clinic",
+    roleId: "home_nursing",
+    shiftDate: "2026-11-28",
+    startTime: "20:00",
+    endTime: "08:00",
+    payPerShift: 1500,
+    neededCount: 1,
+    acceptedCount: 0,
+    place: "Karimnagar Town",
+    note: "Night care for one elderly patient",
+    status: "open",
+    createdAt: "2026-11-28T08:00:00Z",
+    employerRatingAvg: 4.8,
+    employerRatingCount: 6,
+    myAssignmentId: null,
+    myAssignmentStatus: null,
+    myRating: null,
+    assignments: [],
+  },
+];
 
 export const DEMO_CANDIDATES: AvailableCandidate[] = [
   {

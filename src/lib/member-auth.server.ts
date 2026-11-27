@@ -18,11 +18,14 @@ export interface MemberRow {
   expected_salary: number | null;
   available_from: string | null;
   is_available: boolean;
+  available_today_date: string | null;
+  available_today_titles: string[];
+  available_today_place: string;
   created_at: string;
 }
 
 export const MEMBER_SELECT =
-  "id, role, member_code, public_seq, name, phone, phone_verified_at, employer_type, place, titles, qualification, experience_years, expected_salary, available_from, is_available, created_at";
+  "id, role, member_code, public_seq, name, phone, phone_verified_at, employer_type, place, titles, qualification, experience_years, expected_salary, available_from, is_available, available_today_date, available_today_titles, available_today_place, created_at";
 
 export function mapMemberRow(row: MemberRow): MemberProfile {
   return {

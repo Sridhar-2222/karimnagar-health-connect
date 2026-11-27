@@ -14,6 +14,7 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as EmployerRouteImport } from './routes/employer'
 import { Route as JobsRouteImport } from './routes/jobs'
 import { Route as JoinRouteImport } from './routes/join'
+import { Route as UrgentRouteImport } from './routes/urgent'
 import { Route as WelcomeRouteImport } from './routes/welcome'
 
 const IndexRoute = IndexRouteImport.update({
@@ -41,6 +42,11 @@ const JoinRoute = JoinRouteImport.update({
   path: '/join',
   getParentRoute: () => rootRouteImport,
 } as any)
+const UrgentRoute = UrgentRouteImport.update({
+  id: '/urgent',
+  path: '/urgent',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WelcomeRoute = WelcomeRouteImport.update({
   id: '/welcome',
   path: '/welcome',
@@ -53,6 +59,7 @@ export interface FileRoutesByFullPath {
   '/employer': typeof EmployerRoute
   '/jobs': typeof JobsRoute
   '/join': typeof JoinRoute
+  '/urgent': typeof UrgentRoute
   '/welcome': typeof WelcomeRoute
 }
 export interface FileRoutesByTo {
@@ -61,6 +68,7 @@ export interface FileRoutesByTo {
   '/employer': typeof EmployerRoute
   '/jobs': typeof JobsRoute
   '/join': typeof JoinRoute
+  '/urgent': typeof UrgentRoute
   '/welcome': typeof WelcomeRoute
 }
 export interface FileRoutesById {
@@ -70,14 +78,24 @@ export interface FileRoutesById {
   '/employer': typeof EmployerRoute
   '/jobs': typeof JobsRoute
   '/join': typeof JoinRoute
+  '/urgent': typeof UrgentRoute
   '/welcome': typeof WelcomeRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/admin' | '/employer' | '/jobs' | '/join' | '/welcome'
+  fullPaths:
+    '/' | '/admin' | '/employer' | '/jobs' | '/join' | '/urgent' | '/welcome'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/admin' | '/employer' | '/jobs' | '/join' | '/welcome'
-  id: '__root__' | '/' | '/admin' | '/employer' | '/jobs' | '/join' | '/welcome'
+  to: '/' | '/admin' | '/employer' | '/jobs' | '/join' | '/urgent' | '/welcome'
+  id:
+    | '__root__'
+    | '/'
+    | '/admin'
+    | '/employer'
+    | '/jobs'
+    | '/join'
+    | '/urgent'
+    | '/welcome'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -86,6 +104,7 @@ export interface RootRouteChildren {
   EmployerRoute: typeof EmployerRoute
   JobsRoute: typeof JobsRoute
   JoinRoute: typeof JoinRoute
+  UrgentRoute: typeof UrgentRoute
   WelcomeRoute: typeof WelcomeRoute
 }
 
@@ -126,6 +145,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof JoinRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/urgent': {
+      id: '/urgent'
+      path: '/urgent'
+      fullPath: '/urgent'
+      preLoaderRoute: typeof UrgentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/welcome': {
       id: '/welcome'
       path: '/welcome'
@@ -142,6 +168,7 @@ const rootRouteChildren: RootRouteChildren = {
   EmployerRoute: EmployerRoute,
   JobsRoute: JobsRoute,
   JoinRoute: JoinRoute,
+  UrgentRoute: UrgentRoute,
   WelcomeRoute: WelcomeRoute,
 }
 export const routeTree = rootRouteImport

@@ -9,7 +9,7 @@ export const COPY = {
   needStaffTitle: { te: "సిబ్బంది కావాలి", en: "I need staff" },
   needStaffSub: { te: "ఆసుపత్రి · క్లినిక్ · మెడికల్ షాప్", en: "Hospital · Clinic · Pharmacy" },
   browseByRole: { te: "ఉద్యోగాల రకాలు", en: "Browse by role" },
-  seeAllRoles: { te: "అన్ని 21 రకాలు", en: "All 21 roles" },
+  seeAllRoles: { te: "అన్ని 27 రకాలు", en: "All 27 roles" },
   lessRoles: { te: "తక్కువ చూపించు", en: "Show fewer" },
   listenHelp: { te: "వినండి", en: "Listen" },
   stopHelp: { te: "ఆపండి", en: "Stop" },
@@ -82,8 +82,8 @@ export function statusLabel(status: JobStatus, lang: Lang): string {
 
 export const PAGE_AUDIO_HELP: Record<string, { te: string; en: string }> = {
   home: {
-    te: "భరోసెర్చ్ హెల్త్ జాబ్స్ కరీంనగర్‌కు స్వాగతం. మీకు ఆసుపత్రి ఉద్యోగం కావాలంటే మొదటి పెద్ద బటన్ ఉద్యోగం కావాలి నొక్కండి. మీ ఆసుపత్రి లేదా మెడికల్ షాప్‌కు సిబ్బంది కావాలంటే రెండవ బటన్ సిబ్బంది కావాలి నొక్కండి.",
-    en: "Welcome to BharoSearch Health Jobs for Karimnagar district. Tap the first big tile if you want a hospital or pharmacy job. Tap the second big tile if you need staff for your hospital, clinic, or pharmacy.",
+    te: "భరోసెర్చ్ హెల్త్ జాబ్స్ కరీంనగర్‌కు స్వాగతం. ఉద్యోగం కావాలి లేదా సిబ్బంది కావాలి నొక్కండి. ఈరోజు అర్జెంట్ షిఫ్టుల కోసం పెద్ద బిజుళ్ళు టైల్ నొక్కండి. అక్కడ ఈరోజు అందుబాటులో ఆన్ చేయవచ్చు లేదా అర్జెంట్ సిబ్బంది అవసరం పోస్ట్ చేయవచ్చు.",
+    en: "Welcome to BharoSearch Health Jobs for Karimnagar district. Tap I want a job or I need staff. For same-day urgent shifts, tap the big lightning tile to mark Available today or post an urgent need.",
   },
   join: {
     te: "పెద్ద ఆకుపచ్చ వాట్సాప్ లాగిన్ బటన్ నొక్కండి. వాట్సాప్ తెరుచుకుంటుంది, Send నొక్కి ఇక్కడికి తిరిగి రండి. మీ ఫోన్ నంబర్ టైప్ చేయాల్సిన అవసరం లేదు. లాగిన్ అయ్యాక మీ పేరు మరియు మిగిలిన వివరాలు పూర్తి చేయండి.",
@@ -101,8 +101,12 @@ export const PAGE_AUDIO_HELP: Record<string, { te: string; en: string }> = {
     te: "దరఖాస్తుదారుల పేరు మరియు ఫోన్ మొదట దాగి ఉంటాయి. షార్ట్‌లిస్ట్ నొక్కిన తర్వాత మాత్రమే ఇరువురికీ పేర్లు మరియు కాంటాక్ట్ బటన్లు కనిపిస్తాయి. సిద్ధంగా ఉన్న అభ్యర్థికి Interested పంపవచ్చు.",
     en: "Applicant names and phones are hidden first. Shortlist to reveal contact details to both sides. You can also send Interested to an available candidate; they must Accept before contact details unlock.",
   },
+  urgent: {
+    te: "ఇక్కడ అర్జెంట్ షిఫ్టు కార్డులు అజ్ఞాతంగా ఉంటాయి. ఉద్యోగార్థులు ఈరోజు అందుబాటులో ఆన్ చేసి Accept నొక్కవచ్చు. Accept అయ్యాక మాత్రమే పేరు, ఫోన్ మరియు ప్రైవేట్ చాట్ తెరుచుకుంటాయి. షిఫ్ట్ ముగిసాక ఇరువురూ నక్షత్ర రేటింగ్ ఇవ్వవచ్చు.",
+    en: "Urgent shift cards are anonymous. Seekers can mark Available today and tap Accept. Names, phone buttons, and private chat unlock only after acceptance. Both sides can leave a star rating after the shift.",
+  },
   admin: {
-    te: "ఇది అడ్మిన్ పేజీ. అడ్మిన్ పిన్ నమోదు చేసి అన్ని ఉద్యోగాలు మరియు సభ్యుల వివరాలు చూడండి.",
-    en: "This is the admin page. Enter the admin PIN to view totals, all jobs, and all members.",
+    te: "ఇది అడ్మిన్ పేజీ. అడ్మిన్ పిన్ నమోదు చేసి ఉద్యోగాలు, సభ్యులు, అర్జెంట్ షిఫ్టులు, రేటింగులు మరియు రిపోర్టులు చూడండి.",
+    en: "This is the admin page. Enter the admin PIN to view jobs, members, urgent shifts, ratings, reports, and reported chats.",
   },
 };

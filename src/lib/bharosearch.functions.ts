@@ -18,6 +18,7 @@ import {
 } from "./domain";
 import { MEMBER_SELECT, getMemberForDevice, mapMemberRow, requireVerifiedMember } from "./member-auth.server";
 import { sendMemberPush } from "./notifications.server";
+import { getRatingSummaries } from "./ratings.server";
 
 const deviceKeySchema = z.string().regex(/^[0-9a-f]{64}$/i, "Invalid device key");
 const APPLICATION_SELECT = "id, job_id, seeker_id, status, initiated_by, created_at, updated_at";
@@ -159,12 +160,14 @@ export const listOpenJobs = createServerFn({ method: "POST" })
       : { data: [], error: null };
     if (matchedError) throw new Error(matchedError.message);
     const employerContacts = new Map((matchedEmployers ?? []).map((row) => [row.id, row]));
+    const ratingMap = await getRatingSummaries((rows ?? []).map((row) => row.employer_id));
 
     const placeFilter = data.place?.trim().toLowerCase() ?? "";
     let list: JobListing[] = (rows ?? []).map((row) => {
       const employer = Array.isArray(row.employer) ? row.employer[0] : row.employer;
       const application = applicationByJob.get(row.id);
       const matched = canRevealContact(application?.status) ? employerContacts.get(row.employer_id) : undefined;
+      const rating = ratingMap.get(row.employer_id);
       return {
         id: row.id,
         jobCode: row.job_code,
@@ -188,17 +191,22 @@ export const listOpenJobs = createServerFn({ method: "POST" })
         applicationId: application?.id,
         applicationStatus: application ? applicationStatus(application.status) : undefined,
         applicationInitiatedBy: application ? applicationInitiator(application.initiated_by) : undefined,
+        employerRatingAvg: rating?.average ?? null,
+        employerRatingCount: rating?.count ?? 0,
       };
     });
 
     if (placeFilter) list = list.filter((job) => job.place.toLowerCase().includes(placeFilter));
     const referencePlace = data.place?.trim() || verifiedCaller?.place || "Karimnagar Town";
-    if (data.sortBy === "nearest") {
-      list.sort((a, b) => {
+    list.sort((a, b) => {
+      const ratingDiff = (b.employerRatingAvg ?? 0) - (a.employerRatingAvg ?? 0);
+      if (ratingDiff) return ratingDiff;
+      if (data.sortBy === "nearest") {
         const distanceDiff = getPlaceDistanceKm(a.place, referencePlace) - getPlaceDistanceKm(b.place, referencePlace);
         return distanceDiff || b.createdAt.localeCompare(a.createdAt);
-      });
-    }
+      }
+      return b.createdAt.localeCompare(a.createdAt);
+    });
     return { jobs: list };
   });
 
@@ -358,11 +366,16 @@ export const getEmployerDashboard = createServerFn({ method: "POST" })
         : { data: [], error: null };
       if (contactError) throw new Error(contactError.message);
       const contacts = new Map((matchedSeekers ?? []).map((row) => [row.id, row]));
+      const ratingMap = await getRatingSummaries(applications.map((app) => {
+        const seeker = Array.isArray(app.seeker) ? app.seeker[0] : app.seeker;
+        return seeker?.id ?? "";
+      }));
 
       for (const app of applications) {
         const seeker = Array.isArray(app.seeker) ? app.seeker[0] : app.seeker;
         if (!seeker) continue;
         const contact = canRevealContact(app.status) ? contacts.get(seeker.id) : undefined;
+        const rating = ratingMap.get(seeker.id);
         const bucket = applicantsByJob[app.job_id] ?? [];
         bucket.push({
           applicationId: app.id,
@@ -379,8 +392,13 @@ export const getEmployerDashboard = createServerFn({ method: "POST" })
           expectedSalary: seeker.expected_salary ?? null,
           availableFrom: seeker.available_from ?? null,
           phone: contact?.phone ?? null,
+          ratingAvg: rating?.average ?? null,
+          ratingCount: rating?.count ?? 0,
         });
         applicantsByJob[app.job_id] = bucket;
+      }
+      for (const list of Object.values(applicantsByJob)) {
+        list.sort((a, b) => (b.ratingAvg ?? 0) - (a.ratingAvg ?? 0) || b.appliedAt.localeCompare(a.appliedAt));
       }
 
       const jobs: JobListing[] = (jobRows ?? []).map((row) => {
@@ -470,6 +488,7 @@ export const searchAvailableSeekers = createServerFn({ method: "POST" })
         : { data: [], error: null };
       if (contactsError) throw new Error(contactsError.message);
       const contactById = new Map((contacts ?? []).map((row) => [row.id, row]));
+      const ratingMap = await getRatingSummaries(candidateIds);
 
       const placeFilter = data.place?.trim().toLowerCase() ?? "";
       const candidates = (rows ?? [])
@@ -477,6 +496,7 @@ export const searchAvailableSeekers = createServerFn({ method: "POST" })
         .map((row) => {
           const application = applicationBySeeker.get(row.id);
           const contact = canRevealContact(application?.status) ? contactById.get(row.id) : undefined;
+          const rating = ratingMap.get(row.id);
           return {
             id: row.id,
             candidateCode: buildCandidateCode(row.titles ?? [], row.public_seq),
@@ -491,8 +511,15 @@ export const searchAvailableSeekers = createServerFn({ method: "POST" })
             applicationId: application?.id,
             applicationStatus: application ? applicationStatus(application.status) : undefined,
             applicationInitiatedBy: application ? applicationInitiator(application.initiated_by) : undefined,
+            ratingAvg: rating?.average ?? null,
+            ratingCount: rating?.count ?? 0,
           };
-        });
+        })
+        .sort((a, b) =>
+          (b.ratingAvg ?? 0) - (a.ratingAvg ?? 0) ||
+          getPlaceDistanceKm(a.place, employer.place) - getPlaceDistanceKm(b.place, employer.place) ||
+          a.candidateCode.localeCompare(b.candidateCode),
+        );
       return { hasOpenJob: openJobs.length > 0, openJobs, candidates };
     },
   );

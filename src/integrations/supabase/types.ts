@@ -59,6 +59,71 @@ export type Database = {
           },
         ]
       }
+      chat_messages: {
+        Row: {
+          application_id: string | null
+          body: string
+          created_at: string
+          id: string
+          kind: string
+          media_path: string | null
+          recipient_id: string
+          sender_id: string
+          urgent_assignment_id: string | null
+        }
+        Insert: {
+          application_id?: string | null
+          body?: string
+          created_at?: string
+          id?: string
+          kind: string
+          media_path?: string | null
+          recipient_id: string
+          sender_id: string
+          urgent_assignment_id?: string | null
+        }
+        Update: {
+          application_id?: string | null
+          body?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          media_path?: string | null
+          recipient_id?: string
+          sender_id?: string
+          urgent_assignment_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_messages_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_messages_recipient_id_fkey"
+            columns: ["recipient_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_messages_sender_id_fkey"
+            columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_messages_urgent_assignment_id_fkey"
+            columns: ["urgent_assignment_id"]
+            isOneToOne: false
+            referencedRelation: "urgent_assignments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       job_roles: {
         Row: {
           code_prefix: string
@@ -158,9 +223,48 @@ export type Database = {
           },
         ]
       }
+      member_blocks: {
+        Row: {
+          blocked_id: string
+          blocker_id: string
+          created_at: string
+          id: string
+        }
+        Insert: {
+          blocked_id: string
+          blocker_id: string
+          created_at?: string
+          id?: string
+        }
+        Update: {
+          blocked_id?: string
+          blocker_id?: string
+          created_at?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_blocks_blocked_id_fkey"
+            columns: ["blocked_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "member_blocks_blocker_id_fkey"
+            columns: ["blocker_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       members: {
         Row: {
           available_from: string | null
+          available_today_date: string | null
+          available_today_place: string
+          available_today_titles: string[]
           created_at: string
           device_key_hash: string
           employer_type: string
@@ -181,6 +285,9 @@ export type Database = {
         }
         Insert: {
           available_from?: string | null
+          available_today_date?: string | null
+          available_today_place?: string
+          available_today_titles?: string[]
           created_at?: string
           device_key_hash: string
           employer_type?: string
@@ -201,6 +308,9 @@ export type Database = {
         }
         Update: {
           available_from?: string | null
+          available_today_date?: string | null
+          available_today_place?: string
+          available_today_titles?: string[]
           created_at?: string
           device_key_hash?: string
           employer_type?: string
@@ -259,6 +369,235 @@ export type Database = {
           },
         ]
       }
+      reports: {
+        Row: {
+          application_id: string | null
+          created_at: string
+          details: string
+          id: string
+          message_id: string | null
+          reason: string
+          reported_id: string
+          reporter_id: string
+          urgent_assignment_id: string | null
+        }
+        Insert: {
+          application_id?: string | null
+          created_at?: string
+          details?: string
+          id?: string
+          message_id?: string | null
+          reason: string
+          reported_id: string
+          reporter_id: string
+          urgent_assignment_id?: string | null
+        }
+        Update: {
+          application_id?: string | null
+          created_at?: string
+          details?: string
+          id?: string
+          message_id?: string | null
+          reason?: string
+          reported_id?: string
+          reporter_id?: string
+          urgent_assignment_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reports_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reports_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "chat_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reports_reported_id_fkey"
+            columns: ["reported_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reports_reporter_id_fkey"
+            columns: ["reporter_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reports_urgent_assignment_id_fkey"
+            columns: ["urgent_assignment_id"]
+            isOneToOne: false
+            referencedRelation: "urgent_assignments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shift_ratings: {
+        Row: {
+          assignment_id: string
+          created_at: string
+          id: string
+          rated_id: string
+          rater_id: string
+          rating: number
+        }
+        Insert: {
+          assignment_id: string
+          created_at?: string
+          id?: string
+          rated_id: string
+          rater_id: string
+          rating: number
+        }
+        Update: {
+          assignment_id?: string
+          created_at?: string
+          id?: string
+          rated_id?: string
+          rater_id?: string
+          rating?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shift_ratings_assignment_id_fkey"
+            columns: ["assignment_id"]
+            isOneToOne: false
+            referencedRelation: "urgent_assignments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shift_ratings_rated_id_fkey"
+            columns: ["rated_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shift_ratings_rater_id_fkey"
+            columns: ["rater_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      urgent_assignments: {
+        Row: {
+          accepted_at: string
+          id: string
+          seeker_id: string
+          shift_id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          accepted_at?: string
+          id?: string
+          seeker_id: string
+          shift_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          accepted_at?: string
+          id?: string
+          seeker_id?: string
+          shift_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "urgent_assignments_seeker_id_fkey"
+            columns: ["seeker_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "urgent_assignments_shift_id_fkey"
+            columns: ["shift_id"]
+            isOneToOne: false
+            referencedRelation: "urgent_shifts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      urgent_shifts: {
+        Row: {
+          created_at: string
+          employer_id: string
+          end_time: string
+          id: string
+          needed_count: number
+          note: string
+          pay_per_shift: number
+          place: string
+          role_id: string
+          shift_date: string
+          start_time: string
+          status: string
+          updated_at: string
+          urgent_code: string
+        }
+        Insert: {
+          created_at?: string
+          employer_id: string
+          end_time: string
+          id?: string
+          needed_count: number
+          note?: string
+          pay_per_shift: number
+          place: string
+          role_id: string
+          shift_date: string
+          start_time: string
+          status?: string
+          updated_at?: string
+          urgent_code?: string
+        }
+        Update: {
+          created_at?: string
+          employer_id?: string
+          end_time?: string
+          id?: string
+          needed_count?: number
+          note?: string
+          pay_per_shift?: number
+          place?: string
+          role_id?: string
+          shift_date?: string
+          start_time?: string
+          status?: string
+          updated_at?: string
+          urgent_code?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "urgent_shifts_employer_id_fkey"
+            columns: ["employer_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "urgent_shifts_role_id_fkey"
+            columns: ["role_id"]
+            isOneToOne: false
+            referencedRelation: "job_roles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       whatsapp_login_challenges: {
         Row: {
           code: string
@@ -300,7 +639,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      accept_urgent_shift: {
+        Args: { p_seeker_id: string; p_shift_id: string }
+        Returns: {
+          accepted: boolean
+          assignment_id: string
+          reason: string
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never

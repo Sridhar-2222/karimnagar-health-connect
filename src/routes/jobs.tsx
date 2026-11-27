@@ -6,6 +6,7 @@ import { Bell, Briefcase, Calendar, CheckCircle2, GraduationCap, Lock, MapPin } 
 import { AppHeader } from "@/components/AppHeader";
 import { VoiceInput } from "@/components/VoiceInput";
 import { ContactButtons } from "@/components/ContactButtons";
+import { ChatPanel } from "@/components/ChatPanel";
 import { useApp } from "@/lib/app-context";
 import { JOB_ROLES, getJobRole, getPlaceDistanceKm, getRoleLabel, isProfileComplete, type ApplicationStatus, type JobListing } from "@/lib/domain";
 import { shiftLabel, t } from "@/lib/i18n";
@@ -221,6 +222,7 @@ function JobsPage() {
                         <h2 className="text-xl font-extrabold leading-tight text-foreground">{title}</h2>
                         <p className="mt-0.5 text-sm font-bold text-primary">{employerTypeLabel(job)}</p>
                         <p className="mt-1 font-display text-xs font-extrabold text-muted-foreground">{job.jobCode} · {job.createdAt.slice(0, 10)}</p>
+                        {Boolean(job.employerRatingCount) && <p className="mt-1 text-xs font-extrabold text-employer">⭐ {job.employerRatingAvg} ({job.employerRatingCount})</p>}
                       </div>
                     </div>
                     <span className="shrink-0 rounded-xl bg-accent px-3 py-1 text-xs font-extrabold text-accent-foreground">{job.postsCount} {lang === "te" ? "పోస్టులు" : job.postsCount === 1 ? "post" : "posts"}</span>
@@ -246,6 +248,7 @@ function JobsPage() {
                       <p className="flex items-center gap-2 text-base font-extrabold text-seeker"><CheckCircle2 className="size-5" />{lang === "te" ? "మ్యాచ్ అయింది" : "Matched"}</p>
                       <p className="text-lg font-extrabold text-foreground">{job.employerName}</p>
                       <ContactButtons phone={job.employerPhone} whatsappText={`Namaste ${job.employerName}, regarding ${job.jobCode} on BharoSearch Health Jobs.`} />
+                      {job.applicationId && <ChatPanel sourceType="application" sourceId={job.applicationId} />}
                       <button type="button" onClick={() => void handleApplicationAction(job, "decline")} className="min-h-10 text-xs font-bold text-muted-foreground underline">{lang === "te" ? "తిరస్కరించండి" : "Decline match"}</button>
                     </div>
                   ) : (

@@ -36,6 +36,12 @@ export const JOB_ROLES: readonly JobRoleOption[] = [
   { id: "dialysis_technician", codePrefix: "DL", nameEn: "Dialysis technician", nameTe: "డయాలసిస్ టెక్నీషియన్", icon: "🩸" },
   { id: "housekeeping", codePrefix: "HK", nameEn: "Housekeeping", nameTe: "హౌస్ కీపింగ్", icon: "🧹" },
   { id: "security", codePrefix: "SC", nameEn: "Security", nameTe: "సెక్యూరిటీ గార్డ్", icon: "🛡️" },
+  { id: "home_nursing", codePrefix: "HN", nameEn: "Home nursing", nameTe: "ఇంటి నర్సింగ్", icon: "🏠" },
+  { id: "patient_attendant", codePrefix: "AT", nameEn: "Patient attendant", nameTe: "పేషెంట్ అటెండెంట్", icon: "🤝" },
+  { id: "hospital_catering", codePrefix: "CT", nameEn: "Hospital catering", nameTe: "ఆసుపత్రి కేటరింగ్", icon: "🍲" },
+  { id: "health_camp_staff", codePrefix: "HE", nameEn: "Health camp staff", nameTe: "హెల్త్ క్యాంప్ సిబ్బంది", icon: "⛺" },
+  { id: "scrub_nurse", codePrefix: "SN", nameEn: "Scrub nurse", nameTe: "స్క్రబ్ నర్స్", icon: "🥼" },
+  { id: "pharmacist_shift_cover", codePrefix: "PC", nameEn: "Pharmacist shift cover", nameTe: "ఫార్మసిస్ట్ షిఫ్ట్ కవర్", icon: "💊" },
   { id: "other", codePrefix: "HC", nameEn: "Other", nameTe: "ఇతర హాస్పిటల్ పని", icon: "➕" },
 ];
 
@@ -173,6 +179,46 @@ export function canRevealContact(status: ApplicationStatus | string | undefined)
   return status === "shortlisted";
 }
 
+export function buildUrgentCode(publicSeq: number): string {
+  return `URG-${String(publicSeq).padStart(4, "0")}`;
+}
+
+export function karimnagarDateKey(now = new Date()): string {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+  const year = parts.find((part) => part.type === "year")?.value;
+  const month = parts.find((part) => part.type === "month")?.value;
+  const day = parts.find((part) => part.type === "day")?.value;
+  if (!year || !month || !day) throw new Error("Could not determine Karimnagar date.");
+  return `${year}-${month}-${day}`;
+}
+
+export function getUrgentShiftEndTimestamp(shiftDate: string, startTime: string, endTime: string): number {
+  const start = new Date(`${shiftDate}T${startTime.slice(0, 5)}:00+05:30`).getTime();
+  let end = new Date(`${shiftDate}T${endTime.slice(0, 5)}:00+05:30`).getTime();
+  if (!Number.isFinite(start) || !Number.isFinite(end)) return Number.NaN;
+  if (end <= start) end += 24 * 60 * 60 * 1000;
+  return end;
+}
+
+export function canRateUrgentShift(
+  shiftDate: string,
+  startTime: string,
+  endTime: string,
+  now = Date.now(),
+): boolean {
+  const end = getUrgentShiftEndTimestamp(shiftDate, startTime, endTime);
+  return Number.isFinite(end) && now >= end;
+}
+
+export function isChatReadOnly(workStatus: string, eitherSideBlocked: boolean): boolean {
+  return workStatus !== "open" || eitherSideBlocked;
+}
+
 export interface JobListing {
   id: string;
   jobCode: string;
@@ -197,6 +243,8 @@ export interface JobListing {
   applicationStatus?: ApplicationStatus | undefined;
   applicationInitiatedBy?: ApplicationInitiator | undefined;
   applicantCount?: number | undefined;
+  employerRatingAvg?: number | null | undefined;
+  employerRatingCount?: number | undefined;
 }
 
 export interface ApplicantRow {
@@ -214,6 +262,8 @@ export interface ApplicantRow {
   expectedSalary: number | null;
   availableFrom: string | null;
   phone: string | null;
+  ratingAvg?: number | null | undefined;
+  ratingCount?: number | undefined;
 }
 
 export interface AvailableCandidate {
@@ -230,6 +280,109 @@ export interface AvailableCandidate {
   applicationId?: string | undefined;
   applicationStatus?: ApplicationStatus | undefined;
   applicationInitiatedBy?: ApplicationInitiator | undefined;
+  ratingAvg?: number | null | undefined;
+  ratingCount?: number | undefined;
+}
+
+export type UrgentShiftStatus = "open" | "filled" | "closed";
+export type UrgentAssignmentStatus = "accepted" | "cancelled";
+export type ChatSourceType = "application" | "urgent";
+export type ChatMessageKind = "text" | "voice" | "photo" | "location";
+
+export interface UrgentAssignment {
+  id: string;
+  shiftId: string;
+  seekerId: string;
+  candidateCode: string;
+  name: string | null;
+  phone: string | null;
+  titles: string[];
+  place: string;
+  status: UrgentAssignmentStatus;
+  acceptedAt: string;
+  ratingAvg: number | null;
+  ratingCount: number;
+  myRating: number | null;
+}
+
+export interface UrgentShift {
+  id: string;
+  urgentCode: string;
+  employerId: string;
+  employerName: string | null;
+  employerPhone: string | null;
+  employerType: EmployerType;
+  roleId: string;
+  shiftDate: string;
+  startTime: string;
+  endTime: string;
+  payPerShift: number;
+  neededCount: number;
+  acceptedCount: number;
+  place: string;
+  note: string;
+  status: UrgentShiftStatus;
+  createdAt: string;
+  employerRatingAvg: number | null;
+  employerRatingCount: number;
+  myAssignmentId: string | null;
+  myAssignmentStatus: UrgentAssignmentStatus | null;
+  myRating: number | null;
+  assignments: UrgentAssignment[];
+}
+
+export interface UrgentAvailability {
+  on: boolean;
+  titles: string[];
+  place: string;
+}
+
+export interface ChatMessage {
+  id: string;
+  senderId: string;
+  kind: ChatMessageKind;
+  body: string;
+  mediaUrl: string | null;
+  createdAt: string;
+}
+
+export interface ChatState {
+  readOnly: boolean;
+  blockedByMe: boolean;
+  blockedByOther: boolean;
+  messages: ChatMessage[];
+}
+
+export interface AdminUrgentShift extends UrgentShift {
+  employerName: string | null;
+  employerPhone: string | null;
+}
+
+export interface AdminRating {
+  id: string;
+  urgentCode: string;
+  raterName: string;
+  ratedName: string;
+  rating: number;
+  createdAt: string;
+}
+
+export interface AdminReport {
+  id: string;
+  reporterName: string;
+  reportedName: string;
+  reason: string;
+  details: string;
+  sourceType: ChatSourceType;
+  sourceId: string;
+  messageId: string | null;
+  createdAt: string;
+}
+
+export interface AdminExtrasData {
+  urgentShifts: AdminUrgentShift[];
+  ratings: AdminRating[];
+  reports: AdminReport[];
 }
 
 export interface AdminDashboardData {

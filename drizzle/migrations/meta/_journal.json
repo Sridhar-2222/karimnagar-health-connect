@@ -15,6 +15,20 @@
       "when": 1795779065740,
       "tag": "0001_whatsapp_login_and_anonymous_matching",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795805047929,
+      "tag": "0002_urgent_shifts_and_matched_chat",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795805084024,
+      "tag": "0003_index_chat_and_report_foreign_keys",
+      "breakpoints": true
     }
   ]
 }

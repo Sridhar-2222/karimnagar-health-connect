@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { Lock, RefreshCw } from "lucide-react";
 import { AppHeader } from "@/components/AppHeader";
+import { AdminExtras } from "@/components/AdminExtras";
 import { VoiceInput } from "@/components/VoiceInput";
 import { useApp } from "@/lib/app-context";
 import { getJobRole, getRoleLabel, type AdminDashboardData } from "@/lib/domain";
@@ -195,6 +196,8 @@ function AdminPage() {
                 </table>
               </div>
             </section>
+
+            <AdminExtras pin={pin.trim()} />
           </>
         )}
       </main>

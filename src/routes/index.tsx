@@ -91,6 +91,20 @@ function HomePage() {
               <p className="text-xs font-medium text-muted-foreground">{t("needStaffSub", lang)}</p>
             </div>
           </Link>
+
+          <Link
+            to="/urgent"
+            className="tile-employer group flex min-h-28 items-center justify-between rounded-3xl p-5 transition-transform active:scale-[0.98] sm:col-span-2"
+          >
+            <div className="flex items-center gap-4">
+              <span className="text-5xl" aria-hidden="true">⚡</span>
+              <div>
+                <h2 className="text-2xl font-extrabold text-foreground">{lang === "te" ? "ఈరోజు / అర్జెంట్ షిఫ్టులు" : "Today / Urgent shifts"}</h2>
+                <p className="text-sm font-bold text-employer">{lang === "te" ? "🚨 Urgent need · 🟢 Available today" : "🚨 అర్జెంట్ సిబ్బంది · 🟢 ఈరోజు అందుబాటులో"}</p>
+              </div>
+            </div>
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-employer text-employer-foreground"><ArrowRight className="size-6" /></span>
+          </Link>
         </section>
 
         {member && (

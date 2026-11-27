@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Bell, MapPin, Users } from "lucide-react";
 import { AppHeader } from "@/components/AppHeader";
 import { ContactButtons } from "@/components/ContactButtons";
+import { ChatPanel } from "@/components/ChatPanel";
 import { EmployerPostJobForm } from "@/components/EmployerPostJobForm";
 import { EmployerCandidatesTab } from "@/components/EmployerCandidatesTab";
 import { useApp } from "@/lib/app-context";
@@ -170,10 +171,12 @@ function EmployerPage() {
                           {applicant.qualification && <span>🎓 {applicant.qualification}</span>}
                           {applicant.expectedSalary != null && <span>₹{applicant.expectedSalary.toLocaleString("en-IN")}/mo</span>}
                           {applicant.availableFrom && <span>📅 {applicant.availableFrom}</span>}
+                          {Boolean(applicant.ratingCount) && <span>⭐ {applicant.ratingAvg} ({applicant.ratingCount})</span>}
                         </div>
                         {applicant.status === "applied" && <button type="button" onClick={() => void handleApplicationAction(applicant, "shortlist")} className="tap-target w-full rounded-2xl bg-seeker px-4 text-lg font-extrabold text-seeker-foreground">✅ {lang === "te" ? "షార్ట్‌లిస్ట్ / కాల్" : "Shortlist / call"}</button>}
                         {applicant.status === "interested" && <p className="rounded-xl bg-employer-soft p-3 text-center text-sm font-bold text-employer">🙋 {lang === "te" ? "అభ్యర్థి Accept చేసిన తర్వాత కాంటాక్ట్ తెరుచుకుంటుంది" : "Contact unlocks when the candidate taps Accept"}</p>}
                         {applicant.phone && applicant.name && <ContactButtons phone={applicant.phone} whatsappText={`Namaste ${applicant.name}, this is ${member.name} regarding ${job.jobCode} on BharoSearch Health Jobs.`} />}
+                        {applicant.status === "shortlisted" && <ChatPanel sourceType="application" sourceId={applicant.applicationId} />}
                         {applicant.status !== "declined" && <button type="button" onClick={() => void handleApplicationAction(applicant, "decline")} className="min-h-10 w-full text-xs font-bold text-muted-foreground underline">{lang === "te" ? "తిరస్కరించండి" : "Decline"}</button>}
                       </div>
                     ))}

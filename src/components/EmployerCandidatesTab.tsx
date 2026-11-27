@@ -143,6 +143,7 @@ export function EmployerCandidatesTab({ onGoPostJob }: { onGoPostJob: () => void
                 {candidate.qualification && <span>🎓 {candidate.qualification}</span>}
                 {candidate.expectedSalary != null && <span>₹{candidate.expectedSalary.toLocaleString("en-IN")}/mo</span>}
                 {candidate.availableFrom && <span>📅 {candidate.availableFrom}</span>}
+                {Boolean(candidate.ratingCount) && <span>⭐ {candidate.ratingAvg} ({candidate.ratingCount})</span>}
               </div>
               {candidate.phone && candidate.name ? <ContactButtons phone={candidate.phone} whatsappText={`Namaste ${candidate.name}, regarding your accepted Interested request on BharoSearch Health Jobs.`} /> : candidate.applicationStatus === "interested" ? (
                 <p className="rounded-xl bg-employer-soft p-3 text-center text-sm font-extrabold text-employer">🙋 {lang === "te" ? "Interested పంపారు — Accept కోసం వేచి ఉండండి" : "Interested sent — waiting for Accept"}</p>

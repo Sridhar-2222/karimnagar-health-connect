@@ -19,9 +19,19 @@ Mobile-first, Telugu-first healthcare job board for Karimnagar district, Telanga
 - Either participant can decline. Contact reveal is enforced in server functions, not just hidden in the UI.
 - The PIN-protected admin dashboard retains full member and employer visibility.
 
+## Urgent shifts, ratings, and matched chat
+
+- `/urgent` provides the big Today / Urgent shifts workflow. Employers post date, start/end time, per-shift pay, places, notes, and limited slots; seekers mark Available today with titles and place.
+- Available today uses the Karimnagar calendar date and stops matching automatically at local midnight. Matching urgent posts send Web Push to nearby available seekers with the requested title.
+- `URG-0000` cards remain anonymous until acceptance. The service-role-only `accept_urgent_shift` database function locks the shift row while filling a slot, preventing concurrent accepts from overfilling it. Cancelling a person reopens the slot and hides contact/chat again.
+- After the shift end, each participant can submit one 1–5 star rating. Averages appear on anonymous cards and higher-rated employers/candidates rank earlier in job, candidate, applicant, and urgent lists.
+- Chat unlocks only for shortlisted applications or accepted urgent assignments. It supports text, hold-to-record voice notes, private photos, current-location links, and four bilingual quick replies. New messages trigger push alerts.
+- Chat becomes read-only for filled/closed work or either-direction blocks. Reports retain the source reference for PIN-protected admin review, and admin can read reported chats even after cancellation.
+- Chat media is stored in the private `chat-media` bucket with a 5 MB limit and is returned only through one-hour signed URLs after server-side participation checks.
+
 ## Notifications
 
-`src/lib/web-push.server.ts` uses worker-safe Web Crypto for VAPID Web Push. New applicant, new job, Interested, and confirmed-match messages avoid identities before a match. Match alerts are sent separately with the correct destination page for each participant.
+`src/lib/web-push.server.ts` uses worker-safe Web Crypto for VAPID Web Push. New applicant, new job, Interested, confirmed-match, urgent acceptance, rating, and matched-chat messages avoid identities before a match. Match alerts are sent separately with the correct destination page for each participant.
 
 Optional secrets in Project Settings → Secrets:
 
@@ -40,7 +50,8 @@ Publish after adding or changing secrets so the live app receives them.
 
 ## Verification notes
 
-- Vitest covers role data, member/candidate codes, phone normalization, Karimnagar distance, preview detection, mandatory verification, and the rule that only `shortlisted` reveals contact details.
-- A temporary real-database browser test covered posting a job, anonymous Apply, employer Shortlist, two-sided contact reveal, decline, anonymous candidate search, Interested, seeker Accept, contact reveal after refresh, and legacy-member re-verification. All temporary rows were removed.
+- 15 Vitest assertions pass across two test files: all 27 roles, anonymous member/candidate/urgent codes, phone normalization, Karimnagar distance and midnight, overnight rating eligibility, read-only chat rules, preview detection, mandatory verification, contact reveal, and `/` plus `/urgent` routing.
+- Temporary real-database mobile browser tests covered urgent posting, Available today, two seekers competing for one slot, anonymous loser versus contact-unlocked winner, read-only chat when filled, text and quick replies, private photo upload, hold-to-record voice-note upload, location sharing, block/report, both-side ratings, anonymous averages, and cancel/replace reopening the slot. No browser page errors occurred; temporary records and media were removed.
+- The earlier job-match browser tests covered posting a job, anonymous Apply, employer Shortlist, two-sided contact reveal, decline, anonymous candidate search, Interested, seeker Accept, contact reveal after refresh, and legacy-member re-verification.
 - The shared bot RPC was reached successfully and returned `not_yet` for an unused test code. A real WhatsApp Send → verified claim was not completed in the headless environment.
-- Real phone microphone, Telugu device speech, and live push delivery still require on-device testing and configured VAPID secrets.
+- The new PIN-protected admin extras were compiled but not opened with a valid admin PIN during these tests. Real phone Telugu speech, sustained microphone quality, and live push delivery still require on-device testing and configured VAPID secrets.

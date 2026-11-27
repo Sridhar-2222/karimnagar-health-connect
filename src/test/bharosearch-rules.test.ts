@@ -3,8 +3,12 @@ import {
   JOB_ROLES,
   buildCandidateCode,
   buildMemberCodeBase,
+  buildUrgentCode,
+  canRateUrgentShift,
   canRevealContact,
+  isChatReadOnly,
   isProfileComplete,
+  karimnagarDateKey,
   getPlaceDistanceKm,
   isPreviewHostname,
   isValidIndianPhone,
@@ -12,8 +16,8 @@ import {
 } from "@/lib/domain";
 
 describe("BharoSearch Health Jobs domain rules", () => {
-  it("seeds all 21 healthcare roles with Telugu, English, and icon", () => {
-    expect(JOB_ROLES).toHaveLength(21);
+  it("seeds all 27 healthcare roles with Telugu, English, and icon", () => {
+    expect(JOB_ROLES).toHaveLength(27);
     for (const role of JOB_ROLES) {
       expect(role.nameEn.length).toBeGreaterThan(0);
       expect(role.nameTe.length).toBeGreaterThan(0);
@@ -74,6 +78,34 @@ describe("BharoSearch Health Jobs domain rules", () => {
     expect(isProfileComplete({ ...base, whatsappVerified: false })).toBe(false);
     expect(isProfileComplete({ ...base, whatsappVerified: true, titles: [] })).toBe(false);
     expect(isProfileComplete({ ...base, whatsappVerified: true })).toBe(true);
+  });
+
+  it("includes all six urgent-shift roles", () => {
+    for (const id of ["home_nursing", "patient_attendant", "hospital_catering", "health_camp_staff", "scrub_nurse", "pharmacist_shift_cover"]) {
+      expect(JOB_ROLES.some((role) => role.id === id)).toBe(true);
+    }
+  });
+
+  it("uses anonymous urgent codes such as URG-0123", () => {
+    expect(buildUrgentCode(123)).toBe("URG-0123");
+    expect(buildUrgentCode(7)).toBe("URG-0007");
+  });
+
+  it("expires Available today at Karimnagar midnight rather than UTC midnight", () => {
+    expect(karimnagarDateKey(new Date("2026-11-28T18:29:59Z"))).toBe("2026-11-28");
+    expect(karimnagarDateKey(new Date("2026-11-28T18:30:00Z"))).toBe("2026-11-29");
+  });
+
+  it("opens ratings only after an overnight urgent shift ends", () => {
+    expect(canRateUrgentShift("2026-11-28", "20:00", "08:00", Date.parse("2026-11-29T02:29:59Z"))).toBe(false);
+    expect(canRateUrgentShift("2026-11-28", "20:00", "08:00", Date.parse("2026-11-29T02:30:00Z"))).toBe(true);
+  });
+
+  it("makes matched chat read-only for filled, closed, or blocked work", () => {
+    expect(isChatReadOnly("open", false)).toBe(false);
+    expect(isChatReadOnly("filled", false)).toBe(true);
+    expect(isChatReadOnly("closed", false)).toBe(true);
+    expect(isChatReadOnly("open", true)).toBe(true);
   });
 
   it("shows DEMO toggle only on preview/local hosts and never in production", () => {
