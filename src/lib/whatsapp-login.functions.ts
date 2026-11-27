@@ -1,0 +1,192 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { buildMemberCodeBase, isValidIndianPhone, normalizePhone, type MemberProfile, type MemberRole } from "./domain";
+import { MEMBER_SELECT, getMemberForDevice, mapMemberRow } from "./member-auth.server";
+
+const deviceKeySchema = z.string().regex(/^[0-9a-f]{64}$/i, "Invalid device key");
+const roleSchema = z.enum(["seeker", "employer"]);
+const CODE_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+const RX_RPC_URL = "https://fsftbvchnifshndssowe.supabase.co/rest/v1/rpc/hj_claim_login";
+const RX_PUBLISHABLE_KEY = "sb_publishable_JqyG8yttNL0nOLEkOiH0Zw_68xKgW7C";
+
+function makeLoginCode(): string {
+  const random = crypto.getRandomValues(new Uint8Array(10));
+  return Array.from(random, (value) => CODE_ALPHABET[value % CODE_ALPHABET.length]!).join("");
+}
+
+interface RxClaimResult {
+  ok?: boolean;
+  phone?: string;
+  name?: string;
+  reason?: string;
+}
+
+async function claimWithWhatsAppBot(code: string): Promise<RxClaimResult> {
+  const response = await fetch(RX_RPC_URL, {
+    method: "POST",
+    headers: {
+      apikey: RX_PUBLISHABLE_KEY,
+      "Content-Type": "application/json",
+      "Content-Profile": "public",
+      "Accept-Profile": "public",
+    },
+    body: JSON.stringify({ p_code: code }),
+  });
+  const body = await response.text();
+  if (!response.ok) {
+    console.error(`WhatsApp login RPC failed [${response.status}]: ${body}`);
+    throw new Error("WhatsApp verification is temporarily unavailable. Please try again.");
+  }
+  const parsed = JSON.parse(body) as RxClaimResult | RxClaimResult[];
+  return Array.isArray(parsed) ? (parsed[0] ?? { ok: false, reason: "bad_code" }) : parsed;
+}
+
+async function bindVerifiedMember(input: {
+  deviceKey: string;
+  role: MemberRole;
+  phone: string;
+  whatsappName: string;
+}): Promise<MemberProfile> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { sha256Hex } = await import("./web-push.server");
+  const deviceKeyHash = await sha256Hex(input.deviceKey);
+  const phone = normalizePhone(input.phone);
+  if (!isValidIndianPhone(phone)) throw new Error("WhatsApp returned an invalid Indian mobile number.");
+  const name = input.whatsappName.trim().slice(0, 100) || "WhatsApp Member";
+  const verifiedAt = new Date().toISOString();
+
+  const [deviceMember, phoneMember] = await Promise.all([
+    getMemberForDevice(input.deviceKey),
+    supabaseAdmin
+      .from("members")
+      .select(MEMBER_SELECT)
+      .eq("phone", phone)
+      .eq("role", input.role)
+      .maybeSingle(),
+  ]);
+  if (phoneMember.error) throw new Error(phoneMember.error.message);
+
+  if (deviceMember && phoneMember.data && deviceMember.id !== phoneMember.data.id) {
+    throw new Error("This WhatsApp number is linked to a different profile on this device. Contact the owner for help.");
+  }
+
+  if (deviceMember || phoneMember.data) {
+    const id = deviceMember?.id ?? phoneMember.data!.id;
+    const { data: updated, error } = await supabaseAdmin
+      .from("members")
+      .update({
+        device_key_hash: deviceKeyHash,
+        role: input.role,
+        phone,
+        name,
+        phone_verified_at: verifiedAt,
+      })
+      .eq("id", id)
+      .select(MEMBER_SELECT)
+      .single();
+    if (error) throw new Error(error.message);
+    return mapMemberRow(updated);
+  }
+
+  const baseCode = buildMemberCodeBase(input.role, name, []);
+  let memberCode = baseCode;
+  for (let attempt = 0; attempt < 25; attempt += 1) {
+    const candidate = attempt === 0 ? baseCode : `${baseCode}${attempt + 1}`;
+    const { data: taken, error } = await supabaseAdmin.from("members").select("id").eq("member_code", candidate).maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!taken) {
+      memberCode = candidate;
+      break;
+    }
+  }
+
+  const { data: created, error } = await supabaseAdmin
+    .from("members")
+    .insert({
+      role: input.role,
+      member_code: memberCode,
+      name,
+      phone,
+      phone_verified_at: verifiedAt,
+      device_key_hash: deviceKeyHash,
+      place: "Karimnagar Town",
+      titles: [],
+      is_available: false,
+    })
+    .select(MEMBER_SELECT)
+    .single();
+  if (error) throw new Error(error.message);
+  return mapMemberRow(created);
+}
+
+export const createWhatsAppLogin = createServerFn({ method: "POST" })
+  .inputValidator((input) => z.object({ deviceKey: deviceKeySchema, role: roleSchema }).parse(input))
+  .handler(async ({ data }): Promise<{ code: string; expiresAt: string }> => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { sha256Hex } = await import("./web-push.server");
+    const deviceKeyHash = await sha256Hex(data.deviceKey);
+    const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+
+    for (let attempt = 0; attempt < 8; attempt += 1) {
+      const code = makeLoginCode();
+      const { error } = await supabaseAdmin.from("whatsapp_login_challenges").insert({
+        code,
+        device_key_hash: deviceKeyHash,
+        role: data.role,
+        expires_at: expiresAt,
+      });
+      if (!error) return { code, expiresAt };
+      if (error.code !== "23505") throw new Error(error.message);
+    }
+    throw new Error("Could not create a login code. Please try again.");
+  });
+
+export const checkWhatsAppLogin = createServerFn({ method: "POST" })
+  .inputValidator((input) =>
+    z.object({ deviceKey: deviceKeySchema, code: z.string().regex(/^[A-Z0-9]{10}$/) }).parse(input),
+  )
+  .handler(
+    async ({ data }): Promise<
+      | { ok: true; member: MemberProfile }
+      | { ok: false; reason: "not_yet" | "used" | "bad_code" | "expired" }
+    > => {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { sha256Hex } = await import("./web-push.server");
+      const deviceKeyHash = await sha256Hex(data.deviceKey);
+      const { data: challenge, error } = await supabaseAdmin
+        .from("whatsapp_login_challenges")
+        .select("id, code, role, verified_phone, verified_name, expires_at, consumed_at")
+        .eq("code", data.code)
+        .eq("device_key_hash", deviceKeyHash)
+        .maybeSingle();
+      if (error) throw new Error(error.message);
+      if (!challenge) return { ok: false, reason: "bad_code" };
+
+      let phone = challenge.verified_phone;
+      let whatsappName = challenge.verified_name ?? "";
+      if (!phone) {
+        if (new Date(challenge.expires_at).getTime() <= Date.now()) return { ok: false, reason: "expired" };
+        const claimed = await claimWithWhatsAppBot(challenge.code);
+        if (!claimed.ok) {
+          const reason = claimed.reason === "used" ? "used" : claimed.reason === "bad_code" ? "bad_code" : "not_yet";
+          return { ok: false, reason };
+        }
+        phone = claimed.phone ?? "";
+        whatsappName = claimed.name?.trim() ?? "";
+        const { error: saveError } = await supabaseAdmin
+          .from("whatsapp_login_challenges")
+          .update({ verified_phone: normalizePhone(phone), verified_name: whatsappName, consumed_at: new Date().toISOString() })
+          .eq("id", challenge.id)
+          .is("verified_phone", null);
+        if (saveError) throw new Error(saveError.message);
+      }
+
+      const member = await bindVerifiedMember({
+        deviceKey: data.deviceKey,
+        role: challenge.role === "employer" ? "employer" : "seeker",
+        phone,
+        whatsappName,
+      });
+      return { ok: true, member };
+    },
+  );

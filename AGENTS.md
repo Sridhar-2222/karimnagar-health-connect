@@ -31,6 +31,6 @@ use the editor.
 
 ## Architecture Rules
 
-- **Device-key auth & strict RLS**: All `members`, `jobs`, `applications`, and `push_subscriptions` tables block direct browser access via RLS; every read/write runs through TanStack Start `createServerFn` (`src/lib/bharosearch.functions.ts`) that verifies the SHA-256 hash of the caller's 64-hex `deviceKey` (or `ADMIN_PIN` for `/admin`) and enforces seeker/employer phone visibility server-side.
+- **WhatsApp-verified device auth & anonymous matching**: `members`, `jobs`, `applications`, `push_subscriptions`, and `whatsapp_login_challenges` block direct browser access via RLS; TanStack Start server functions verify the device-key hash and WhatsApp verification, and return names/phones only for `shortlisted` applications or PIN-authorized admin reads. Public job and candidate DTOs use anonymous codes and must never embed member names or phones before a match.
 - **Worker-safe Web Push**: Web Push VAPID signing and `aes128gcm` encryption (`src/lib/web-push.server.ts`) use only Web Crypto (`crypto.subtle`) and `fetch` with no Node-only packages so server functions run cleanly on Cloudflare Workers.
 - **PWA installability + push worker separation**: Home-screen installability uses `public/manifest.webmanifest` + head icons without app-shell caching; `public/push-sw.js` handles Web Push notifications only and never caches app routes.

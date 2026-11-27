@@ -3,7 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, ChevronDown, ChevronUp } from "lucide-react";
 import { AppHeader } from "@/components/AppHeader";
 import { useApp } from "@/lib/app-context";
-import { JOB_ROLES } from "@/lib/domain";
+import { JOB_ROLES, isProfileComplete } from "@/lib/domain";
 import { t } from "@/lib/i18n";
 
 export const Route = createFileRoute("/")({
@@ -33,8 +33,8 @@ function HomePage() {
   const featuredRoles = JOB_ROLES.filter((r) => r.featured);
   const displayedRoles = showAllRoles ? JOB_ROLES : featuredRoles;
 
-  const seekerTarget = member?.role === "seeker" ? "/jobs" : "/join";
-  const employerTarget = member?.role === "employer" ? "/employer" : "/join";
+  const seekerTarget = member?.role === "seeker" && isProfileComplete(member) ? "/jobs" : "/join";
+  const employerTarget = member?.role === "employer" && isProfileComplete(member) ? "/employer" : "/join";
 
   return (
     <>

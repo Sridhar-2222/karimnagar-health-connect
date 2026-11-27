@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Bell, CheckCircle2, Share2, ShieldCheck } from "lucide-react";
 import { AppHeader } from "@/components/AppHeader";
 import { useApp } from "@/lib/app-context";
-import { getJobRole, getRoleLabel } from "@/lib/domain";
+import { getJobRole, getRoleLabel, isProfileComplete } from "@/lib/domain";
 import { t } from "@/lib/i18n";
 
 export const Route = createFileRoute("/welcome")({
@@ -40,13 +40,13 @@ function WelcomePage() {
     );
   }
 
-  if (!member) {
+  if (!member || !isProfileComplete(member)) {
     return (
       <>
         <AppHeader pageKey="welcome" />
         <main className="mx-auto max-w-xl space-y-4 px-4 py-12 text-center">
           <p className="text-xl font-extrabold text-foreground">
-            {lang === "te" ? "ముందుగా ఫోన్ నంబర్‌తో చేరండి" : "Please join with your phone first"}
+            {lang === "te" ? "ముందుగా వాట్సాప్‌తో లాగిన్ చేయండి" : "Please log in with WhatsApp first"}
           </p>
           <Link
             to="/join"
@@ -70,12 +70,12 @@ function WelcomePage() {
     ? lang === "te"
       ? [
           "మీ ఖాళీ ఉద్యోగాన్ని పోస్ట్ చేయండి",
-          "దరఖాస్తు చేసిన వారికి నేరుగా ఫోన్ లేదా వాట్సాప్ చేయండి",
+          "అజ్ఞాత దరఖాస్తుదారుని షార్ట్‌లిస్ట్ చేసిన తర్వాత ఫోన్ లేదా వాట్సాప్ చేయండి",
           "ఉచిత అలర్ట్‌లు ఆన్ చేయండి (కొత్త దరఖాస్తు వచ్చిన వెంటనే తెలుస్తుంది)",
         ]
       : [
           "Post your open job with salary and shift",
-          "Call or WhatsApp applicants directly",
+          "Shortlist an anonymous applicant to unlock Call and WhatsApp for both sides",
           "Turn on free alerts for instant new-applicant notifications",
         ]
     : lang === "te"
@@ -86,7 +86,7 @@ function WelcomePage() {
         ]
       : [
           "Browse Karimnagar jobs and tap 🙋 Apply",
-          "Keep “I am available” turned on so hospitals can call you",
+          "Keep “I am available” on so employers can send an anonymous Interested request",
           "Turn on free alerts for matching new jobs near you",
         ];
 
@@ -126,12 +126,11 @@ function WelcomePage() {
             </div>
 
             <div className="rounded-2xl border border-book-border bg-card p-4">
-              <dt className="text-xs font-bold text-muted-foreground">{t("phoneLabel", lang)}</dt>
-              <dd className="font-display text-xl font-extrabold text-foreground">+91 {member.phone}</dd>
-              <p className="mt-1.5 flex items-center gap-2 text-sm font-bold text-primary">
-                <ShieldCheck className="size-5 shrink-0" />
-                <span>{t("noPasswordNote", lang)}</span>
-              </p>
+              <dd className="flex items-center gap-2 text-lg font-extrabold text-primary">
+                <ShieldCheck className="size-6 shrink-0" />
+                <span>{lang === "te" ? "WhatsApp ద్వారా లాగిన్ అయింది" : "Logged in with WhatsApp"}</span>
+              </dd>
+              <p className="mt-1.5 text-sm font-bold text-muted-foreground">{t("noPasswordNote", lang)}</p>
             </div>
 
             <div className="space-y-2 pt-1">

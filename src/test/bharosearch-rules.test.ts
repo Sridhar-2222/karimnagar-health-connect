@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   JOB_ROLES,
+  buildCandidateCode,
   buildMemberCodeBase,
+  canRevealContact,
+  isProfileComplete,
   getPlaceDistanceKm,
   isPreviewHostname,
   isValidIndianPhone,
@@ -36,6 +39,41 @@ describe("BharoSearch Health Jobs domain rules", () => {
     const dManakondur = getPlaceDistanceKm("Karimnagar Town", "Manakondur");
     const dHuzurabad = getPlaceDistanceKm("Karimnagar Town", "Huzurabad");
     expect(dManakondur).toBeLessThan(dHuzurabad);
+  });
+
+  it("uses anonymous numeric candidate codes such as NU-0456", () => {
+    expect(buildCandidateCode(["staff_nurse_female"], 456)).toBe("NU-0456");
+    expect(buildCandidateCode(["pharmacist"], 27)).toBe("PH-0027");
+  });
+
+  it("reveals names and phones only for a shortlisted match", () => {
+    expect(canRevealContact("applied")).toBe(false);
+    expect(canRevealContact("interested")).toBe(false);
+    expect(canRevealContact("declined")).toBe(false);
+    expect(canRevealContact("shortlisted")).toBe(true);
+  });
+
+  it("requires WhatsApp verification and a seeker title before a profile is complete", () => {
+    const base = {
+      id: "member-1",
+      role: "seeker" as const,
+      memberCode: "NU-RAJ",
+      publicSeq: 456,
+      name: "Raju Goud",
+      phone: "9848012345",
+      employerType: "hospital" as const,
+      place: "Karimnagar Town",
+      titles: ["staff_nurse_male"],
+      qualification: "GNM",
+      experienceYears: 2,
+      expectedSalary: 18000,
+      availableFrom: null,
+      isAvailable: true,
+      createdAt: "2026-11-27T00:00:00Z",
+    };
+    expect(isProfileComplete({ ...base, whatsappVerified: false })).toBe(false);
+    expect(isProfileComplete({ ...base, whatsappVerified: true, titles: [] })).toBe(false);
+    expect(isProfileComplete({ ...base, whatsappVerified: true })).toBe(true);
   });
 
   it("shows DEMO toggle only on preview/local hosts and never in production", () => {

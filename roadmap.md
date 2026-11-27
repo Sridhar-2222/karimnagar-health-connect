@@ -9,4 +9,10 @@
 - [x] Build routes: `/` (Home), `/join`, `/welcome` (Opening Page), `/jobs` (Seeker Board + Availability), `/employer` (Post Job, Applicants, Available Staff), `/admin` (PIN-protected)
 - [x] Add unit tests for core rules (member codes, privacy gating, nearest Karimnagar sorting, phone validation, preview detection) and run Vitest
 - [x] Verify live preview end-to-end with Playwright (mobile + desktop, register employer, post job, register seeker, apply, verify privacy & Call/WhatsApp, verify DEMO mode, verify `/admin`)
+- [x] Replace typed phone join with one-time WhatsApp bot verification, 15-minute polling, and mandatory re-verification for existing members
+- [x] Make job and candidate cards anonymous with stable public codes and employer type
+- [x] Add employer shortlist and employer-initiated Interested/Accept flows with server-enforced contact reveal, decline actions, and push alerts
+- [x] Update preview DEMO, Telugu audio/copy, project notes, and rule tests
+- [x] Verify bot polling response, anonymous visibility, both match flows, and existing-member re-verification with temporary browser profiles
+- [ ] Live phone confirmation: send a real `JOBS LOGIN <CODE>` to the WhatsApp bot and verify a successful claim; test real push delivery after VAPID setup
 - [ ] User setup: add `ADMIN_PIN`, `VAPID_PUBLIC_KEY`, and `VAPID_PRIVATE_KEY` in Project Settings → Secrets to unlock `/admin` and live Web Push notifications

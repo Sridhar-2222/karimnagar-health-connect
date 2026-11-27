@@ -2,6 +2,9 @@ export type Lang = "te" | "en";
 export type MemberRole = "employer" | "seeker";
 export type JobShift = "day" | "night" | "rotating";
 export type JobStatus = "open" | "filled" | "closed";
+export type EmployerType = "hospital" | "clinic" | "pharmacy";
+export type ApplicationStatus = "applied" | "interested" | "shortlisted" | "declined";
+export type ApplicationInitiator = "seeker" | "employer";
 
 export interface JobRoleOption {
   id: string;
@@ -141,8 +144,11 @@ export interface MemberProfile {
   id: string;
   role: MemberRole;
   memberCode: string;
+  publicSeq: number;
   name: string;
   phone: string;
+  whatsappVerified: boolean;
+  employerType: EmployerType;
   place: string;
   titles: string[];
   qualification: string;
@@ -153,11 +159,27 @@ export interface MemberProfile {
   createdAt: string;
 }
 
+export function buildCandidateCode(titles: string[], publicSeq: number): string {
+  const prefix = titles[0] ? getJobRole(titles[0]).codePrefix : "HC";
+  return `${prefix}-${String(publicSeq).padStart(4, "0")}`;
+}
+
+export function isProfileComplete(member: MemberProfile): boolean {
+  if (!member.whatsappVerified || member.name === "WhatsApp Member") return false;
+  return member.role === "seeker" ? member.titles.length > 0 : true;
+}
+
+export function canRevealContact(status: ApplicationStatus | string | undefined): boolean {
+  return status === "shortlisted";
+}
+
 export interface JobListing {
   id: string;
+  jobCode: string;
   employerId: string;
-  employerName: string;
+  employerName: string | null;
   employerPhone: string | null;
+  employerType: EmployerType;
   roleId: string;
   customTitle: string;
   postsCount: number;
@@ -170,28 +192,34 @@ export interface JobListing {
   lastDate: string | null;
   status: JobStatus;
   createdAt: string;
-  appliedByMe?: boolean;
-  applicantCount?: number;
+  appliedByMe?: boolean | undefined;
+  applicationId?: string | undefined;
+  applicationStatus?: ApplicationStatus | undefined;
+  applicationInitiatedBy?: ApplicationInitiator | undefined;
+  applicantCount?: number | undefined;
 }
 
 export interface ApplicantRow {
   applicationId: string;
   appliedAt: string;
+  status: ApplicationStatus;
+  initiatedBy: ApplicationInitiator;
   seekerId: string;
-  name: string;
-  memberCode: string;
+  candidateCode: string;
+  name: string | null;
   titles: string[];
   experienceYears: number;
   qualification: string;
   place: string;
   expectedSalary: number | null;
+  availableFrom: string | null;
   phone: string | null;
 }
 
 export interface AvailableCandidate {
   id: string;
-  memberCode: string;
-  name: string;
+  candidateCode: string;
+  name: string | null;
   titles: string[];
   qualification: string;
   experienceYears: number;
@@ -199,6 +227,9 @@ export interface AvailableCandidate {
   expectedSalary: number | null;
   availableFrom: string | null;
   phone: string | null;
+  applicationId?: string | undefined;
+  applicationStatus?: ApplicationStatus | undefined;
+  applicationInitiatedBy?: ApplicationInitiator | undefined;
 }
 
 export interface AdminDashboardData {

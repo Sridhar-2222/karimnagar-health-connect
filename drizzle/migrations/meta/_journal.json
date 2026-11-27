@@ -8,6 +8,13 @@
       "when": 1795777545602,
       "tag": "0000_create_bharosearch_schema",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795779065740,
+      "tag": "0001_whatsapp_login_and_anonymous_matching",
+      "breakpoints": true
     }
   ]
 }

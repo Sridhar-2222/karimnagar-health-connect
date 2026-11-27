@@ -18,20 +18,29 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          initiated_by: string
           job_id: string
           seeker_id: string
+          status: string
+          updated_at: string
         }
         Insert: {
           created_at?: string
           id?: string
+          initiated_by?: string
           job_id: string
           seeker_id: string
+          status?: string
+          updated_at?: string
         }
         Update: {
           created_at?: string
           id?: string
+          initiated_by?: string
           job_id?: string
           seeker_id?: string
+          status?: string
+          updated_at?: string
         }
         Relationships: [
           {
@@ -84,6 +93,7 @@ export type Database = {
           employer_id: string
           experience: string
           id: string
+          job_code: string
           last_date: string | null
           place: string
           posts_count: number
@@ -101,6 +111,7 @@ export type Database = {
           employer_id: string
           experience?: string
           id?: string
+          job_code?: string
           last_date?: string | null
           place: string
           posts_count?: number
@@ -118,6 +129,7 @@ export type Database = {
           employer_id?: string
           experience?: string
           id?: string
+          job_code?: string
           last_date?: string | null
           place?: string
           posts_count?: number
@@ -151,6 +163,7 @@ export type Database = {
           available_from: string | null
           created_at: string
           device_key_hash: string
+          employer_type: string
           expected_salary: number | null
           experience_years: number
           id: string
@@ -158,7 +171,9 @@ export type Database = {
           member_code: string
           name: string
           phone: string
+          phone_verified_at: string | null
           place: string
+          public_seq: number
           qualification: string
           role: string
           titles: string[]
@@ -168,6 +183,7 @@ export type Database = {
           available_from?: string | null
           created_at?: string
           device_key_hash: string
+          employer_type?: string
           expected_salary?: number | null
           experience_years?: number
           id?: string
@@ -175,7 +191,9 @@ export type Database = {
           member_code: string
           name: string
           phone: string
+          phone_verified_at?: string | null
           place: string
+          public_seq?: number
           qualification?: string
           role: string
           titles?: string[]
@@ -185,6 +203,7 @@ export type Database = {
           available_from?: string | null
           created_at?: string
           device_key_hash?: string
+          employer_type?: string
           expected_salary?: number | null
           experience_years?: number
           id?: string
@@ -192,7 +211,9 @@ export type Database = {
           member_code?: string
           name?: string
           phone?: string
+          phone_verified_at?: string | null
           place?: string
+          public_seq?: number
           qualification?: string
           role?: string
           titles?: string[]
@@ -237,6 +258,42 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      whatsapp_login_challenges: {
+        Row: {
+          code: string
+          consumed_at: string | null
+          created_at: string
+          device_key_hash: string
+          expires_at: string
+          id: string
+          role: string
+          verified_name: string | null
+          verified_phone: string | null
+        }
+        Insert: {
+          code: string
+          consumed_at?: string | null
+          created_at?: string
+          device_key_hash: string
+          expires_at: string
+          id?: string
+          role: string
+          verified_name?: string | null
+          verified_phone?: string | null
+        }
+        Update: {
+          code?: string
+          consumed_at?: string | null
+          created_at?: string
+          device_key_hash?: string
+          expires_at?: string
+          id?: string
+          role?: string
+          verified_name?: string | null
+          verified_phone?: string | null
+        }
+        Relationships: []
       }
     }
     Views: {

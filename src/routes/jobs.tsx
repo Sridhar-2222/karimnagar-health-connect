@@ -2,33 +2,27 @@ import * as React from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { Bell, CheckCircle2, MapPin, Calendar, Briefcase, GraduationCap } from "lucide-react";
+import { Bell, Briefcase, Calendar, CheckCircle2, GraduationCap, Lock, MapPin } from "lucide-react";
 import { AppHeader } from "@/components/AppHeader";
 import { VoiceInput } from "@/components/VoiceInput";
 import { ContactButtons } from "@/components/ContactButtons";
 import { useApp } from "@/lib/app-context";
-import {
-  JOB_ROLES,
-  getJobRole,
-  getPlaceDistanceKm,
-  getRoleLabel,
-  type JobListing,
-} from "@/lib/domain";
+import { JOB_ROLES, getJobRole, getPlaceDistanceKm, getRoleLabel, isProfileComplete, type ApplicationStatus, type JobListing } from "@/lib/domain";
 import { shiftLabel, t } from "@/lib/i18n";
-import { applyToJob, listOpenJobs, updateSeekerAvailability } from "@/lib/bharosearch.functions";
+import { applyToJob, listOpenJobs, updateApplicationStatus, updateSeekerAvailability } from "@/lib/bharosearch.functions";
 import { DEMO_JOBS } from "@/lib/demo-data";
 
 export const Route = createFileRoute("/jobs")({
   validateSearch: (search: Record<string, unknown>): { role?: string } => {
-    const r = typeof search["role"] === "string" && search["role"].trim() ? search["role"].trim() : undefined;
-    return r ? { role: r } : {};
+    const role = typeof search["role"] === "string" && search["role"].trim() ? search["role"].trim() : undefined;
+    return role ? { role } : {};
   },
   head: () => ({
     meta: [
-      { title: "Healthcare Jobs in Karimnagar — BharoSearch" },
-      { name: "description", content: "Browse open hospital, clinic, and pharmacy jobs across Karimnagar district." },
-      { property: "og:title", content: "Healthcare Jobs in Karimnagar — BharoSearch" },
-      { property: "og:description", content: "Browse open healthcare jobs in Karimnagar district and apply in one tap." },
+      { title: "Anonymous Healthcare Jobs in Karimnagar — BharoSearch" },
+      { name: "description", content: "Browse anonymous hospital, clinic, and pharmacy jobs across Karimnagar district." },
+      { property: "og:title", content: "Anonymous Healthcare Jobs in Karimnagar — BharoSearch" },
+      { property: "og:description", content: "Apply anonymously and unlock contact details only after an employer shortlists you." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -39,19 +33,11 @@ export const Route = createFileRoute("/jobs")({
 function JobsPage() {
   const search = Route.useSearch();
   const navigate = useNavigate();
-  const {
-    lang,
-    deviceKey,
-    member,
-    setRealMember,
-    demoMode,
-    pushEnabled,
-    enablePushAlerts,
-  } = useApp();
-
+  const { lang, deviceKey, member, setRealMember, demoMode, pushEnabled, enablePushAlerts } = useApp();
   const listJobsFn = useServerFn(listOpenJobs);
   const applyFn = useServerFn(applyToJob);
   const availFn = useServerFn(updateSeekerAvailability);
+  const applicationFn = useServerFn(updateApplicationStatus);
 
   const [roleFilter, setRoleFilter] = React.useState(search.role ?? "all");
   const [placeFilter, setPlaceFilter] = React.useState("");
@@ -59,31 +45,38 @@ function JobsPage() {
   const [jobs, setJobs] = React.useState<JobListing[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [applyingId, setApplyingId] = React.useState<string | null>(null);
-  const [demoAppliedIds, setDemoAppliedIds] = React.useState<string[]>([]);
+  const [demoApplications, setDemoApplications] = React.useState<Record<string, ApplicationStatus>>({});
   const [demoAvailable, setDemoAvailable] = React.useState(true);
   const [savingAvail, setSavingAvail] = React.useState(false);
 
-  React.useEffect(() => {
-    setRoleFilter(search.role ?? "all");
-  }, [search.role]);
+  React.useEffect(() => setRoleFilter(search.role ?? "all"), [search.role]);
 
   const loadJobs = React.useCallback(async () => {
     if (demoMode) {
-      const refPlace = placeFilter.trim() || member?.place || "Karimnagar Town";
-      let list = DEMO_JOBS.map((j) => ({
-        ...j,
-        appliedByMe: demoAppliedIds.includes(j.id),
-      }));
-      if (roleFilter !== "all") list = list.filter((j) => j.roleId === roleFilter);
+      const referencePlace = placeFilter.trim() || member?.place || "Karimnagar Town";
+      let list = DEMO_JOBS.map((job) => {
+        const status = demoApplications[job.id];
+        const shortlisted = status === "shortlisted";
+        return {
+          ...job,
+          applicationId: status ? `demo-application-${job.id}` : undefined,
+          applicationStatus: status,
+          applicationInitiatedBy: status ? ("seeker" as const) : undefined,
+          appliedByMe: status === "applied" || shortlisted,
+          employerName: shortlisted ? "Demo Clinic" : null,
+          employerPhone: shortlisted ? "9848099887" : null,
+        };
+      });
+      if (roleFilter !== "all") list = list.filter((job) => job.roleId === roleFilter);
       if (placeFilter.trim()) {
-        const q = placeFilter.trim().toLowerCase();
-        list = list.filter((j) => j.place.toLowerCase().includes(q));
+        const query = placeFilter.trim().toLowerCase();
+        list = list.filter((job) => job.place.toLowerCase().includes(query));
       }
-      if (sortBy === "nearest") {
-        list.sort((a, b) => getPlaceDistanceKm(a.place, refPlace) - getPlaceDistanceKm(b.place, refPlace));
-      } else {
-        list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-      }
+      list.sort((a, b) =>
+        sortBy === "nearest"
+          ? getPlaceDistanceKm(a.place, referencePlace) - getPlaceDistanceKm(b.place, referencePlace)
+          : b.createdAt.localeCompare(a.createdAt),
+      );
       setJobs(list);
       setLoading(false);
       return;
@@ -91,44 +84,55 @@ function JobsPage() {
 
     setLoading(true);
     try {
-      const res = await listJobsFn({
-        data: {
-          deviceKey: deviceKey || undefined,
-          roleId: roleFilter,
-          place: placeFilter.trim() || undefined,
-          sortBy,
-        },
+      const result = await listJobsFn({
+        data: { deviceKey: deviceKey || undefined, roleId: roleFilter, place: placeFilter.trim() || undefined, sortBy },
       });
-      setJobs(res.jobs);
-    } catch (err) {
-      console.error(err);
+      setJobs(result.jobs);
+    } catch (error) {
+      console.error(error);
       toast.error(lang === "te" ? "ఉద్యోగాలు లోడ్ కాలేదు" : "Could not load jobs.");
     } finally {
       setLoading(false);
     }
-  }, [demoAppliedIds, demoMode, deviceKey, lang, listJobsFn, member?.place, placeFilter, roleFilter, sortBy]);
+  }, [demoApplications, demoMode, deviceKey, lang, listJobsFn, member?.place, placeFilter, roleFilter, sortBy]);
 
-  React.useEffect(() => {
-    void loadJobs();
-  }, [loadJobs]);
+  React.useEffect(() => void loadJobs(), [loadJobs]);
 
   const handleApply = async (job: JobListing) => {
     if (demoMode) {
-      setDemoAppliedIds((prev) => (prev.includes(job.id) ? prev : [...prev, job.id]));
+      setDemoApplications((previous) => ({ ...previous, [job.id]: "applied" }));
       toast.success(lang === "te" ? "🙋 డెమో దరఖాస్తు పంపబడింది!" : "🙋 Demo application sent!");
       return;
     }
-    if (!member || member.role !== "seeker") {
+    if (!member || member.role !== "seeker" || !isProfileComplete(member)) {
       await navigate({ to: "/join", search: { role: "seeker" } });
       return;
     }
     setApplyingId(job.id);
     try {
       await applyFn({ data: { deviceKey, jobId: job.id } });
-      setJobs((prev) => prev.map((j) => (j.id === job.id ? { ...j, appliedByMe: true } : j)));
-      toast.success(lang === "te" ? "🙋 దరఖాస్తు ఆసుపత్రికి వెళ్ళింది!" : "🙋 Application sent to employer!");
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not apply.");
+      await loadJobs();
+      toast.success(lang === "te" ? "🙋 అజ్ఞాత దరఖాస్తు వెళ్ళింది!" : "🙋 Anonymous application sent!");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not apply.");
+    } finally {
+      setApplyingId(null);
+    }
+  };
+
+  const handleApplicationAction = async (job: JobListing, action: "accept" | "decline") => {
+    if (demoMode) {
+      setDemoApplications((previous) => ({ ...previous, [job.id]: action === "accept" ? "shortlisted" : "declined" }));
+      return;
+    }
+    if (!job.applicationId) return;
+    setApplyingId(job.id);
+    try {
+      await applicationFn({ data: { deviceKey, applicationId: job.applicationId, action } });
+      await loadJobs();
+      toast.success(action === "accept" ? (lang === "te" ? "✓ మ్యాచ్ అయింది — కాంటాక్ట్ తెరిచింది" : "✓ Matched — contact unlocked") : (lang === "te" ? "తిరస్కరించబడింది" : "Declined"));
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not update request.");
     } finally {
       setApplyingId(null);
     }
@@ -136,237 +140,123 @@ function JobsPage() {
 
   const handleToggleAvailable = async () => {
     if (demoMode) {
-      setDemoAvailable((v) => !v);
-      toast.success(lang === "te" ? "సిద్ధత అప్‌డేట్ అయింది" : "Availability updated");
+      setDemoAvailable((value) => !value);
       return;
     }
-    if (!member || member.role !== "seeker") return;
+    if (!member || member.role !== "seeker" || !isProfileComplete(member)) return;
     setSavingAvail(true);
     try {
-      const updated = await availFn({
-        data: { deviceKey, isAvailable: !member.isAvailable },
-      });
+      const updated = await availFn({ data: { deviceKey, isAvailable: !member.isAvailable } });
       setRealMember(updated);
-      toast.success(
-        updated.isAvailable
-          ? lang === "te"
-            ? "✓ ఇప్పుడు ఆసుపత్రులు మిమ్మల్ని చూడగలరు"
-            : "✓ Hospitals can now find and call you"
-          : lang === "te"
-            ? "సిద్ధత ఆఫ్ చేయబడింది"
-            : "Availability turned off",
-      );
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to update.");
+      toast.success(updated.isAvailable ? (lang === "te" ? "✓ మీ అజ్ఞాత ప్రొఫైల్ ఆసుపత్రులకు కనిపిస్తుంది" : "✓ Employers can now find your anonymous profile") : (lang === "te" ? "సిద్ధత ఆఫ్ చేయబడింది" : "Availability turned off"));
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to update.");
     } finally {
       setSavingAvail(false);
     }
   };
 
+  const completeSeeker = member?.role === "seeker" && isProfileComplete(member);
   const isAvailableNow = demoMode ? demoAvailable : Boolean(member?.isAvailable);
+  const employerTypeLabel = (job: JobListing) =>
+    job.employerType === "pharmacy" ? (lang === "te" ? "💊 ఫార్మసీ" : "💊 Pharmacy") : job.employerType === "clinic" ? (lang === "te" ? "🩺 క్లినిక్" : "🩺 Clinic") : (lang === "te" ? "🏥 ఆసుపత్రి" : "🏥 Hospital");
 
   return (
     <>
       <AppHeader pageKey="jobs" />
       <main className="mx-auto max-w-2xl space-y-4 px-4 py-5">
-        {member?.role === "seeker" ? (
+        {completeSeeker ? (
           <section className="surface-card space-y-3 rounded-2xl p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="text-base font-extrabold text-foreground">{t("iAmAvailable", lang)}</p>
                 <p className="text-xs font-medium text-muted-foreground">{t("iAmAvailableHint", lang)}</p>
               </div>
-              <button
-                type="button"
-                disabled={savingAvail}
-                onClick={() => void handleToggleAvailable()}
-                className={`min-h-12 rounded-xl border-2 px-4 text-sm font-extrabold transition-colors ${
-                  isAvailableNow
-                    ? "border-seeker bg-seeker text-seeker-foreground"
-                    : "border-border bg-secondary text-secondary-foreground"
-                }`}
-              >
-                {isAvailableNow
-                  ? lang === "te"
-                    ? "✓ సిద్ధంగా ఉన్నాను"
-                    : "✓ Available ON"
-                  : lang === "te"
-                    ? "ఆఫ్‌లో ఉంది"
-                    : "Available OFF"}
+              <button type="button" disabled={savingAvail} onClick={() => void handleToggleAvailable()} className={`min-h-12 rounded-xl border-2 px-4 text-sm font-extrabold ${isAvailableNow ? "border-seeker bg-seeker text-seeker-foreground" : "border-border bg-secondary text-secondary-foreground"}`}>
+                {isAvailableNow ? (lang === "te" ? "✓ సిద్ధంగా ఉన్నాను" : "✓ Available ON") : (lang === "te" ? "ఆఫ్‌లో ఉంది" : "Available OFF")}
               </button>
             </div>
-            <button
-              type="button"
-              onClick={() => void enablePushAlerts()}
-              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-seeker-border bg-seeker-soft px-3 text-sm font-extrabold text-seeker"
-            >
-              <Bell className="size-4" />
-              <span>{pushEnabled ? t("alertsOn", lang) : t("enableAlerts", lang)}</span>
+            <button type="button" onClick={() => void enablePushAlerts()} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-seeker-border bg-seeker-soft px-3 text-sm font-extrabold text-seeker">
+              <Bell className="size-4" /><span>{pushEnabled ? t("alertsOn", lang) : t("enableAlerts", lang)}</span>
             </button>
           </section>
         ) : (
           <section className="tile-seeker flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4">
-            <p className="text-sm font-extrabold text-foreground">
-              {lang === "te"
-                ? "దరఖాస్తు చేయడానికి మరియు ఫోన్ నంబర్లు చూడడానికి చేరండి"
-                : "Join as a job seeker to apply & see hospital phone numbers"}
-            </p>
-            <Link
-              to="/join"
-              search={{ role: "seeker" }}
-              className="flex min-h-12 items-center rounded-xl bg-seeker px-4 text-sm font-extrabold text-seeker-foreground"
-            >
-              👩‍⚕️ {t("joinSubmit", lang)}
-            </Link>
+            <p className="text-sm font-extrabold text-foreground">{lang === "te" ? "దరఖాస్తు చేయడానికి వాట్సాప్‌తో లాగిన్ చేయండి" : "Log in with WhatsApp to apply anonymously"}</p>
+            <Link to="/join" search={{ role: "seeker" }} className="flex min-h-12 items-center rounded-xl bg-seeker px-4 text-sm font-extrabold text-seeker-foreground">📲 {t("joinSubmit", lang)}</Link>
           </section>
         )}
 
         <section className="surface-card space-y-3 rounded-2xl p-4">
+          <p className="flex items-center gap-2 text-xs font-extrabold text-muted-foreground"><Lock className="size-4 text-primary" />{lang === "te" ? "మ్యాచ్ అయ్యే వరకు పేరు మరియు ఫోన్ దాగి ఉంటాయి" : "Names and phones stay hidden until a match"}</p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <select
-              aria-label={t("allRoles", lang)}
-              value={roleFilter}
-              onChange={(e) => setRoleFilter(e.target.value)}
-              className="tap-target w-full rounded-xl border-2 border-input bg-card px-3 text-base font-bold text-foreground focus:border-primary focus:outline-none"
-            >
+            <select aria-label={t("allRoles", lang)} value={roleFilter} onChange={(event) => setRoleFilter(event.target.value)} className="tap-target w-full rounded-xl border-2 border-input bg-card px-3 text-base font-bold text-foreground focus:border-primary focus:outline-none">
               <option value="all">{t("allRoles", lang)}</option>
-              {JOB_ROLES.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.icon} {lang === "te" ? r.nameTe : r.nameEn}
-                </option>
-              ))}
+              {JOB_ROLES.map((role) => <option key={role.id} value={role.id}>{role.icon} {lang === "te" ? role.nameTe : role.nameEn}</option>)}
             </select>
-
-            <VoiceInput
-              value={placeFilter}
-              onChange={setPlaceFilter}
-              ariaLabel={t("allPlaces", lang)}
-              placeholder={lang === "te" ? "ఊరు వెతకండి (కరీంనగర్...)" : "Filter by town (Karimnagar...)"}
-            />
+            <VoiceInput value={placeFilter} onChange={setPlaceFilter} ariaLabel={t("allPlaces", lang)} placeholder={lang === "te" ? "ఊరు వెతకండి (కరీంనగర్...)" : "Filter by town (Karimnagar...)"} />
           </div>
-
           <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => setSortBy("nearest")}
-              className={`min-h-12 rounded-xl border-2 text-sm font-extrabold ${
-                sortBy === "nearest"
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-secondary text-secondary-foreground"
-              }`}
-            >
-              📍 {t("nearestFirst", lang)}
-            </button>
-            <button
-              type="button"
-              onClick={() => setSortBy("newest")}
-              className={`min-h-12 rounded-xl border-2 text-sm font-extrabold ${
-                sortBy === "newest"
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-secondary text-secondary-foreground"
-              }`}
-            >
-              🆕 {t("newestFirst", lang)}
-            </button>
+            <button type="button" onClick={() => setSortBy("nearest")} className={`min-h-12 rounded-xl border-2 text-sm font-extrabold ${sortBy === "nearest" ? "border-primary bg-primary text-primary-foreground" : "border-border bg-secondary text-secondary-foreground"}`}>📍 {t("nearestFirst", lang)}</button>
+            <button type="button" onClick={() => setSortBy("newest")} className={`min-h-12 rounded-xl border-2 text-sm font-extrabold ${sortBy === "newest" ? "border-primary bg-primary text-primary-foreground" : "border-border bg-secondary text-secondary-foreground"}`}>🆕 {t("newestFirst", lang)}</button>
           </div>
         </section>
 
         {loading ? (
-          <p className="py-10 text-center text-base font-bold text-muted-foreground">
-            {lang === "te" ? "ఉద్యోగాలు వెతుకుతున్నాము..." : "Loading jobs..."}
-          </p>
+          <p className="py-10 text-center text-base font-bold text-muted-foreground">{lang === "te" ? "ఉద్యోగాలు వెతుకుతున్నాము..." : "Loading jobs..."}</p>
         ) : jobs.length === 0 ? (
-          <div className="surface-card space-y-2 rounded-3xl p-8 text-center">
-            <p className="text-3xl" aria-hidden="true">🏥</p>
-            <p className="text-lg font-extrabold text-foreground">
-              {lang === "te" ? "ప్రస్తుతం ఈ ఫిల్టర్‌లో ఖాళీలు లేవు" : "No open jobs match right now"}
-            </p>
-            <p className="text-sm font-medium text-muted-foreground">
-              {lang === "te"
-                ? "అన్ని ఉద్యోగాలు చూడడానికి ఫిల్టర్ మార్చండి లేదా అలర్ట్ ఆన్ చేయండి."
-                : "Try selecting All roles, or turn on alerts to hear as soon as a hospital posts."}
-            </p>
-          </div>
+          <div className="surface-card space-y-2 rounded-3xl p-8 text-center"><p className="text-3xl">🏥</p><p className="text-lg font-extrabold text-foreground">{lang === "te" ? "ప్రస్తుతం ఈ ఫిల్టర్‌లో ఖాళీలు లేవు" : "No open jobs match right now"}</p></div>
         ) : (
           <div className="space-y-4">
             {jobs.map((job) => {
               const role = getJobRole(job.roleId);
               const title = job.customTitle.trim() || getRoleLabel(job.roleId, lang);
+              const status = job.applicationStatus;
               return (
-                <article key={job.id} className="surface-card space-y-4 rounded-3xl p-5">
+                <article key={job.id} className={`surface-card space-y-4 rounded-3xl p-5 ${status === "interested" ? "border-2 border-employer" : ""}`}>
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-start gap-3">
-                      <span className="flex size-13 shrink-0 items-center justify-center rounded-2xl bg-seeker-soft text-3xl" aria-hidden="true">
-                        {role.icon}
-                      </span>
+                      <span className="flex size-13 shrink-0 items-center justify-center rounded-2xl bg-seeker-soft text-3xl">{role.icon}</span>
                       <div>
                         <h2 className="text-xl font-extrabold leading-tight text-foreground">{title}</h2>
-                        <p className="mt-0.5 text-base font-bold text-primary">{job.employerName}</p>
+                        <p className="mt-0.5 text-sm font-bold text-primary">{employerTypeLabel(job)}</p>
+                        <p className="mt-1 font-display text-xs font-extrabold text-muted-foreground">{job.jobCode} · {job.createdAt.slice(0, 10)}</p>
                       </div>
                     </div>
-                    <span className="shrink-0 rounded-xl bg-accent px-3 py-1 text-xs font-extrabold text-accent-foreground">
-                      {job.postsCount} {lang === "te" ? "పోస్టులు" : job.postsCount === 1 ? "post" : "posts"}
-                    </span>
+                    <span className="shrink-0 rounded-xl bg-accent px-3 py-1 text-xs font-extrabold text-accent-foreground">{job.postsCount} {lang === "te" ? "పోస్టులు" : job.postsCount === 1 ? "post" : "posts"}</span>
                   </div>
 
                   <div className="grid grid-cols-2 gap-2.5 rounded-2xl bg-background p-3.5 text-sm font-bold text-foreground">
-                    <div>
-                      ₹{job.salaryMin.toLocaleString("en-IN")} – ₹{job.salaryMax.toLocaleString("en-IN")}
-                      <span className="text-xs font-medium text-muted-foreground">/{lang === "te" ? "నెల" : "mo"}</span>
-                    </div>
+                    <div>₹{job.salaryMin.toLocaleString("en-IN")} – ₹{job.salaryMax.toLocaleString("en-IN")}<span className="text-xs font-medium text-muted-foreground">/{lang === "te" ? "నెల" : "mo"}</span></div>
                     <div>{shiftLabel(job.shift, lang)}</div>
-                    <div className="flex items-center gap-1.5">
-                      <MapPin className="size-4 shrink-0 text-primary" />
-                      <span className="truncate">{job.place}</span>
+                    <div className="flex items-center gap-1.5"><MapPin className="size-4 shrink-0 text-primary" /><span className="truncate">{job.place}</span></div>
+                    {job.lastDate && <div className="flex items-center gap-1.5"><Calendar className="size-4 shrink-0 text-employer" /><span>{job.lastDate}</span></div>}
+                    {job.experience && <div className="flex items-center gap-1.5"><Briefcase className="size-4 shrink-0 text-muted-foreground" /><span className="truncate">{job.experience}</span></div>}
+                    {job.qualification && <div className="flex items-center gap-1.5"><GraduationCap className="size-4 shrink-0 text-muted-foreground" /><span className="truncate">{job.qualification}</span></div>}
+                  </div>
+
+                  {status === "interested" ? (
+                    <div className="space-y-2 rounded-2xl bg-employer-soft p-3">
+                      <p className="text-sm font-extrabold text-employer">🙋 {lang === "te" ? "ఈ ఆసుపత్రి మీపై ఆసక్తి చూపింది" : "This employer is interested in you"}</p>
+                      <button type="button" disabled={applyingId === job.id} onClick={() => void handleApplicationAction(job, "accept")} className="tap-target w-full rounded-2xl bg-seeker px-5 text-lg font-extrabold text-seeker-foreground">✅ {lang === "te" ? "అంగీకరించండి — కాంటాక్ట్ చూడండి" : "Accept — reveal contact"}</button>
+                      <button type="button" onClick={() => void handleApplicationAction(job, "decline")} className="min-h-11 w-full rounded-xl border-2 border-border bg-card text-sm font-bold text-muted-foreground">{lang === "te" ? "వద్దు" : "Decline"}</button>
                     </div>
-                    {job.lastDate && (
-                      <div className="flex items-center gap-1.5">
-                        <Calendar className="size-4 shrink-0 text-employer" />
-                        <span>{job.lastDate}</span>
-                      </div>
-                    )}
-                    {job.experience && (
-                      <div className="flex items-center gap-1.5">
-                        <Briefcase className="size-4 shrink-0 text-muted-foreground" />
-                        <span className="truncate">{job.experience}</span>
-                      </div>
-                    )}
-                    {job.qualification && (
-                      <div className="flex items-center gap-1.5">
-                        <GraduationCap className="size-4 shrink-0 text-muted-foreground" />
-                        <span className="truncate">{job.qualification}</span>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="space-y-2.5">
-                    <button
-                      type="button"
-                      disabled={job.appliedByMe || applyingId === job.id}
-                      onClick={() => void handleApply(job)}
-                      className={`tap-target flex w-full items-center justify-center gap-2 rounded-2xl px-5 text-lg font-extrabold transition-colors ${
-                        job.appliedByMe
-                          ? "border-2 border-seeker-border bg-seeker-soft text-seeker"
-                          : "bg-seeker text-seeker-foreground hover:opacity-95"
-                      }`}
-                    >
-                      {job.appliedByMe ? (
-                        <>
-                          <CheckCircle2 className="size-5" />
-                          <span>{t("applied", lang)}</span>
-                        </>
-                      ) : (
-                        <span>{t("applyNow", lang)}</span>
-                      )}
-                    </button>
-
-                    {job.employerPhone && (
-                      <ContactButtons
-                        phone={job.employerPhone}
-                        whatsappText={`Namaste ${job.employerName}, I saw the ${role.nameEn} job on BharoSearch Health Jobs (Karimnagar).`}
-                      />
-                    )}
-                  </div>
+                  ) : status === "shortlisted" && job.employerPhone ? (
+                    <div className="space-y-3 rounded-2xl border border-seeker-border bg-seeker-soft p-3">
+                      <p className="flex items-center gap-2 text-base font-extrabold text-seeker"><CheckCircle2 className="size-5" />{lang === "te" ? "మ్యాచ్ అయింది" : "Matched"}</p>
+                      <p className="text-lg font-extrabold text-foreground">{job.employerName}</p>
+                      <ContactButtons phone={job.employerPhone} whatsappText={`Namaste ${job.employerName}, regarding ${job.jobCode} on BharoSearch Health Jobs.`} />
+                      <button type="button" onClick={() => void handleApplicationAction(job, "decline")} className="min-h-10 text-xs font-bold text-muted-foreground underline">{lang === "te" ? "తిరస్కరించండి" : "Decline match"}</button>
+                    </div>
+                  ) : (
+                    <div className="space-y-2.5">
+                      <button type="button" disabled={status === "applied" || applyingId === job.id} onClick={() => void handleApply(job)} className={`tap-target flex w-full items-center justify-center gap-2 rounded-2xl px-5 text-lg font-extrabold ${status === "applied" ? "border-2 border-seeker-border bg-seeker-soft text-seeker" : "bg-seeker text-seeker-foreground"}`}>
+                        {status === "applied" ? <><CheckCircle2 className="size-5" /><span>{lang === "te" ? "దరఖాస్తు అయింది — షార్ట్‌లిస్ట్ కోసం వేచి ఉండండి" : "Applied — waiting for shortlist"}</span></> : <span>{t("applyNow", lang)}</span>}
+                      </button>
+                      {status === "applied" && <button type="button" onClick={() => void handleApplicationAction(job, "decline")} className="min-h-10 w-full text-xs font-bold text-muted-foreground underline">{lang === "te" ? "దరఖాస్తు వెనక్కి తీసుకోండి" : "Withdraw application"}</button>}
+                      {!status && <p className="flex items-center justify-center gap-1.5 text-center text-xs font-bold text-muted-foreground"><Lock className="size-3.5" />{lang === "te" ? "ఆసుపత్రి షార్ట్‌లిస్ట్ చేస్తేనే కాంటాక్ట్" : "Contact unlocks only after shortlist"}</p>}
+                    </div>
+                  )}
                 </article>
               );
             })}

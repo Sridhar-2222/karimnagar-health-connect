@@ -147,6 +147,7 @@ function AdminPage() {
                     {dashboard.jobs.map((j) => (
                       <tr key={j.id}>
                         <td className="py-2.5 pr-3 font-bold">
+                          <span className="block text-xs text-muted-foreground">{j.jobCode}</span>
                           {getJobRole(j.roleId).icon} {j.customTitle || getRoleLabel(j.roleId, lang)}
                         </td>
                         <td className="py-2.5 pr-3">{j.employerName}</td>

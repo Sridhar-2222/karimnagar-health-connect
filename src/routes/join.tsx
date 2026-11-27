@@ -2,26 +2,27 @@ import * as React from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { Minus, Plus } from "lucide-react";
+import { CheckCircle2, Minus, Plus, RefreshCw, ShieldCheck } from "lucide-react";
 import { AppHeader } from "@/components/AppHeader";
 import { VoiceInput } from "@/components/VoiceInput";
 import { PlacePicker } from "@/components/PlacePicker";
 import { useApp } from "@/lib/app-context";
-import { JOB_ROLES, isValidIndianPhone, type MemberRole } from "@/lib/domain";
+import { JOB_ROLES, type EmployerType, type MemberRole } from "@/lib/domain";
 import { t } from "@/lib/i18n";
 import { registerMember } from "@/lib/bharosearch.functions";
+import { checkWhatsAppLogin, createWhatsAppLogin } from "@/lib/whatsapp-login.functions";
 
 export const Route = createFileRoute("/join")({
   validateSearch: (search: Record<string, unknown>): { role?: MemberRole } => {
-    const r = search["role"];
-    return r === "employer" || r === "seeker" ? { role: r } : {};
+    const role = search["role"];
+    return role === "employer" || role === "seeker" ? { role } : {};
   },
   head: () => ({
     meta: [
-      { title: "Join — BharoSearch Health Jobs" },
-      { name: "description", content: "Sign in with your phone number and Karimnagar place — no password needed." },
-      { property: "og:title", content: "Join — BharoSearch Health Jobs" },
-      { property: "og:description", content: "One-step phone sign-in for healthcare staff and hospitals in Karimnagar." },
+      { title: "WhatsApp Login — BharoSearch Health Jobs" },
+      { name: "description", content: "Verify through the BharoSearch WhatsApp bot — no password or typed phone number." },
+      { property: "og:title", content: "WhatsApp Login — BharoSearch Health Jobs" },
+      { property: "og:description", content: "One-tap WhatsApp verification for Karimnagar healthcare staff and employers." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -34,41 +35,131 @@ function JoinPage() {
   const navigate = useNavigate();
   const { lang, deviceKey, realMember, setRealMember, demoMode } = useApp();
   const registerFn = useServerFn(registerMember);
+  const createLoginFn = useServerFn(createWhatsAppLogin);
+  const checkLoginFn = useServerFn(checkWhatsAppLogin);
 
   const [role, setRole] = React.useState<MemberRole>(search.role ?? realMember?.role ?? "seeker");
+  const [challenge, setChallenge] = React.useState<{ code: string; expiresAt: string } | null>(null);
+  const [creatingLogin, setCreatingLogin] = React.useState(false);
+  const [waitingForWhatsApp, setWaitingForWhatsApp] = React.useState(false);
   const [name, setName] = React.useState(realMember?.name ?? "");
-  const [phone, setPhone] = React.useState(realMember?.phone ?? "");
+  const [employerType, setEmployerType] = React.useState<EmployerType>(realMember?.employerType ?? "hospital");
   const [place, setPlace] = React.useState(realMember?.place ?? "Karimnagar Town");
   const [titles, setTitles] = React.useState<string[]>(realMember?.titles ?? []);
   const [qualification, setQualification] = React.useState(realMember?.qualification ?? "");
   const [experienceYears, setExperienceYears] = React.useState<number>(realMember?.experienceYears ?? 0);
-  const [expectedSalary, setExpectedSalary] = React.useState(
-    realMember?.expectedSalary != null ? String(realMember.expectedSalary) : "",
-  );
+  const [expectedSalary, setExpectedSalary] = React.useState(realMember?.expectedSalary != null ? String(realMember.expectedSalary) : "");
   const [availableFrom, setAvailableFrom] = React.useState(realMember?.availableFrom ?? "");
   const [isAvailable, setIsAvailable] = React.useState(realMember?.isAvailable ?? true);
   const [submitting, setSubmitting] = React.useState(false);
 
+  const verified = Boolean(realMember?.whatsappVerified);
+
   React.useEffect(() => {
-    if (search.role) setRole(search.role);
-  }, [search.role]);
+    if (search.role && !verified) setRole(search.role);
+  }, [search.role, verified]);
+
+  React.useEffect(() => {
+    if (!realMember) return;
+    setRole(realMember.role);
+    setName(realMember.name === "WhatsApp Member" ? "" : realMember.name);
+    setEmployerType(realMember.employerType);
+    setPlace(realMember.place);
+    setTitles(realMember.titles);
+    setQualification(realMember.qualification);
+    setExperienceYears(realMember.experienceYears);
+    setExpectedSalary(realMember.expectedSalary != null ? String(realMember.expectedSalary) : "");
+    setAvailableFrom(realMember.availableFrom ?? "");
+    setIsAvailable(realMember.isAvailable);
+  }, [realMember]);
+
+  const startLogin = React.useCallback(async () => {
+    if (!deviceKey || demoMode) return;
+    setCreatingLogin(true);
+    setWaitingForWhatsApp(false);
+    try {
+      const created = await createLoginFn({ data: { deviceKey, role } });
+      setChallenge(created);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not start WhatsApp login.");
+    } finally {
+      setCreatingLogin(false);
+    }
+  }, [createLoginFn, demoMode, deviceKey, role]);
+
+  React.useEffect(() => {
+    if (deviceKey && !verified && !demoMode) void startLogin();
+  }, [deviceKey, verified, demoMode, startLogin]);
+
+  React.useEffect(() => {
+    if (!challenge || verified) return;
+    let stopped = false;
+    let checking = false;
+
+    const poll = async () => {
+      if (stopped || checking || document.visibilityState !== "visible") return;
+      if (new Date(challenge.expiresAt).getTime() <= Date.now()) {
+        setChallenge(null);
+        setWaitingForWhatsApp(false);
+        toast.info(lang === "te" ? "కోడ్ గడువు ముగిసింది. కొత్త కోడ్ తీసుకోండి." : "Code expired. Get a new code.");
+        return;
+      }
+      checking = true;
+      try {
+        const result = await checkLoginFn({ data: { deviceKey, code: challenge.code } });
+        if (stopped) return;
+        if (result.ok) {
+          stopped = true;
+          setRealMember(result.member);
+          setChallenge(null);
+          setWaitingForWhatsApp(false);
+          toast.success(lang === "te" ? "✓ వాట్సాప్ ద్వారా లాగిన్ అయింది" : "✓ Logged in with WhatsApp");
+          return;
+        }
+        if (result.reason === "not_yet") {
+          setWaitingForWhatsApp(true);
+        } else {
+          stopped = true;
+          setChallenge(null);
+          setWaitingForWhatsApp(false);
+          toast.error(lang === "te" ? "ఈ కోడ్ పనిచేయలేదు. కొత్త కోడ్ తీసుకోండి." : "This code did not work. Get a new code.");
+        }
+      } catch (error) {
+        if (!stopped) console.error("WhatsApp login polling failed", error);
+      } finally {
+        checking = false;
+      }
+    };
+
+    void poll();
+    const interval = window.setInterval(() => void poll(), 3000);
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") void poll();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      stopped = true;
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [challenge, checkLoginFn, deviceKey, lang, setRealMember, verified]);
 
   const toggleTitle = (id: string) => {
-    setTitles((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+    setTitles((previous) => (previous.includes(id) ? previous.filter((item) => item !== id) : [...previous, id]));
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
     if (demoMode) {
       toast.info(lang === "te" ? "నిజంగా చేరడానికి DEMO ఆఫ్ చేయండి" : "Turn DEMO off to save your real profile.");
       return;
     }
-    if (!name.trim()) {
-      toast.error(lang === "te" ? "దయచేసి పేరు నమోదు చేయండి" : "Please enter a name.");
+    if (!verified) {
+      toast.error(lang === "te" ? "ముందుగా వాట్సాప్ లాగిన్ పూర్తి చేయండి" : "Complete WhatsApp login first.");
       return;
     }
-    if (!isValidIndianPhone(phone)) {
-      toast.error(lang === "te" ? "సరైన 10 అంకెల ఫోన్ నంబర్ ఇవ్వండి" : "Enter a valid 10-digit mobile number.");
+    if (!name.trim()) {
+      toast.error(lang === "te" ? "దయచేసి పేరు నమోదు చేయండి" : "Please enter a name.");
       return;
     }
     if (!place.trim()) {
@@ -92,7 +183,7 @@ function JoinPage() {
           deviceKey,
           role,
           name: name.trim(),
-          phone: phone.trim(),
+          employerType: role === "employer" ? employerType : undefined,
           place: place.trim(),
           titles: role === "seeker" ? titles : [],
           qualification: role === "seeker" ? qualification.trim() : "",
@@ -104,219 +195,219 @@ function JoinPage() {
       });
       setRealMember(saved);
       await navigate({ to: "/welcome" });
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not save profile.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not save profile.");
     } finally {
       setSubmitting(false);
     }
   };
 
+  const whatsappUrl = challenge
+    ? `https://wa.me/917842449808?text=${encodeURIComponent(`JOBS LOGIN ${challenge.code}`)}`
+    : null;
+
   return (
     <>
       <AppHeader pageKey="join" />
       <main className="mx-auto max-w-2xl space-y-5 px-4 py-6">
-        <div className="grid grid-cols-2 gap-3">
-          <button
-            type="button"
-            onClick={() => setRole("seeker")}
-            className={`tap-target flex items-center justify-center gap-2 rounded-2xl border-2 px-3 text-base font-extrabold transition-colors ${
-              role === "seeker"
-                ? "border-seeker bg-seeker text-seeker-foreground"
-                : "border-border bg-card text-foreground"
-            }`}
-          >
-            <span aria-hidden="true">👩‍⚕️</span>
-            <span>{t("wantJobTitle", lang)}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setRole("employer")}
-            className={`tap-target flex items-center justify-center gap-2 rounded-2xl border-2 px-3 text-base font-extrabold transition-colors ${
-              role === "employer"
-                ? "border-employer bg-employer text-employer-foreground"
-                : "border-border bg-card text-foreground"
-            }`}
-          >
-            <span aria-hidden="true">🏥</span>
-            <span>{t("needStaffTitle", lang)}</span>
-          </button>
-        </div>
+        {!verified && (
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setRole("seeker");
+                setChallenge(null);
+              }}
+              className={`tap-target flex items-center justify-center gap-2 rounded-2xl border-2 px-3 text-base font-extrabold ${
+                role === "seeker" ? "border-seeker bg-seeker text-seeker-foreground" : "border-border bg-card text-foreground"
+              }`}
+            >
+              <span aria-hidden="true">👩‍⚕️</span>
+              <span>{t("wantJobTitle", lang)}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setRole("employer");
+                setChallenge(null);
+              }}
+              className={`tap-target flex items-center justify-center gap-2 rounded-2xl border-2 px-3 text-base font-extrabold ${
+                role === "employer" ? "border-employer bg-employer text-employer-foreground" : "border-border bg-card text-foreground"
+              }`}
+            >
+              <span aria-hidden="true">🏥</span>
+              <span>{t("needStaffTitle", lang)}</span>
+            </button>
+          </div>
+        )}
 
         <div className="space-y-1">
           <h1 className="text-2xl font-extrabold text-foreground">
-            {role === "employer" ? t("joinTitleEmployer", lang) : t("joinTitleSeeker", lang)}
+            {verified
+              ? lang === "te"
+                ? "మీ వివరాలు పూర్తి చేయండి"
+                : "Complete your profile"
+              : role === "employer"
+                ? t("joinTitleEmployer", lang)
+                : t("joinTitleSeeker", lang)}
           </h1>
-          <p className="text-sm font-semibold text-primary">✓ {t("noPasswordNote", lang)}</p>
+          <p className="flex items-center gap-1.5 text-sm font-semibold text-primary">
+            <ShieldCheck className="size-5" />
+            {lang === "te" ? "పాస్‌వర్డ్ లేదు · ఫోన్ నంబర్ టైప్ చేయాల్సిన అవసరం లేదు" : "No password · never type your phone number"}
+          </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="surface-card space-y-5 rounded-3xl p-5">
-          <div className="space-y-2">
-            <label htmlFor="join-name" className="block text-base font-extrabold text-foreground">
-              {role === "employer" ? t("nameLabelEmployer", lang) : t("nameLabelSeeker", lang)} *
-            </label>
-            <VoiceInput
-              id="join-name"
-              value={name}
-              onChange={setName}
-              required
-              placeholder={
-                role === "employer"
-                  ? lang === "te"
-                    ? "ఉదా: శ్రీ సాయి ఆసుపత్రి"
-                    : "e.g. Sri Sai Hospital"
-                  : lang === "te"
-                    ? "ఉదా: రాజు గౌడ్"
-                    : "e.g. Raju Goud"
-              }
-            />
-          </div>
-
-          <div className="space-y-2">
-            <label htmlFor="join-phone" className="block text-base font-extrabold text-foreground">
-              {t("phoneLabel", lang)} *
-            </label>
-            <VoiceInput
-              id="join-phone"
-              type="tel"
-              digitsOnly
-              maxLength={10}
-              value={phone}
-              onChange={setPhone}
-              required
-              placeholder="98480XXXXX"
-            />
-          </div>
-
-          <div className="space-y-2">
-            <label htmlFor="join-place" className="block text-base font-extrabold text-foreground">
-              {t("placeLabel", lang)} *
-            </label>
-            <PlacePicker id="join-place" value={place} onChange={setPlace} required />
-          </div>
-
-          {role === "seeker" && (
-            <>
-              <div className="space-y-2">
-                <span className="block text-base font-extrabold text-foreground">
-                  {t("titlesWantedLabel", lang)} *
+        {!verified ? (
+          <section className="surface-card space-y-5 rounded-3xl p-5 text-center">
+            <p className="text-base font-bold text-foreground">
+              {realMember && !realMember.whatsappVerified
+                ? lang === "te"
+                  ? "ఖాతా కొనసాగించడానికి మళ్ళీ వాట్సాప్‌తో ధృవీకరించండి"
+                  : "Re-verify with WhatsApp to keep using your existing account"
+                : lang === "te"
+                  ? "వాట్సాప్‌లో ఇదిగో బాట్‌కు ఈ సందేశం పంపండి"
+                  : "Send this ready-made message to our WhatsApp bot"}
+            </p>
+            {challenge && (
+              <div className="rounded-2xl border-2 border-dashed border-whatsapp bg-seeker-soft p-4">
+                <span className="block text-xs font-bold text-muted-foreground">JOBS LOGIN</span>
+                <strong className="mt-1 block break-all font-display text-3xl tracking-[0.18em] text-foreground">{challenge.code}</strong>
+                <span className="mt-1 block text-xs font-semibold text-muted-foreground">
+                  {lang === "te" ? "15 నిమిషాలు మాత్రమే చెల్లుతుంది" : "Valid for 15 minutes"}
                 </span>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                  {JOB_ROLES.map((item) => {
-                    const picked = titles.includes(item.id);
-                    return (
+              </div>
+            )}
+            {whatsappUrl ? (
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setWaitingForWhatsApp(true)}
+                className="flex min-h-24 w-full flex-col items-center justify-center gap-1 rounded-3xl bg-whatsapp px-5 text-center text-2xl font-extrabold leading-tight text-whatsapp-foreground shadow-lg"
+              >
+                📲 వాట్సాప్‌తో లాగిన్
+                <span className="ml-2 text-base">/ Login with WhatsApp</span>
+              </a>
+            ) : (
+              <button
+                type="button"
+                disabled={creatingLogin}
+                onClick={() => void startLogin()}
+                className="tap-target flex w-full items-center justify-center gap-2 rounded-2xl bg-whatsapp px-5 text-xl font-extrabold text-whatsapp-foreground disabled:opacity-60"
+              >
+                <RefreshCw className={creatingLogin ? "size-6 animate-spin" : "size-6"} />
+                {creatingLogin ? "..." : lang === "te" ? "కొత్త లాగిన్ కోడ్ పొందండి" : "Get a new login code"}
+              </button>
+            )}
+            <p className="text-sm font-bold text-muted-foreground">
+              {waitingForWhatsApp
+                ? lang === "te"
+                  ? "Send నొక్కి ఇక్కడికి తిరిగి రండి — మేము ప్రతి 3 సెకన్లకు చూస్తాము…"
+                  : "Tap Send, then come back — checking every 3 seconds…"
+                : lang === "te"
+                  ? "వాట్సాప్ తెరుచుకుంటుంది, Send నొక్కి ఇక్కడికి తిరిగి రండి"
+                  : "WhatsApp opens with the message ready. Tap Send and return here."}
+            </p>
+          </section>
+        ) : (
+          <>
+            <div className="flex items-center gap-2 rounded-2xl border border-seeker-border bg-seeker-soft p-3 font-extrabold text-seeker">
+              <CheckCircle2 className="size-6" />
+              {lang === "te" ? "WhatsApp ద్వారా లాగిన్ అయింది" : "Logged in with WhatsApp"}
+            </div>
+            <form onSubmit={handleSubmit} className="surface-card space-y-5 rounded-3xl p-5">
+              <div className="space-y-2">
+                <label htmlFor="join-name" className="block text-base font-extrabold text-foreground">
+                  {role === "employer" ? t("nameLabelEmployer", lang) : t("nameLabelSeeker", lang)} *
+                </label>
+                <VoiceInput id="join-name" value={name} onChange={setName} required placeholder={role === "employer" ? "Sri Sai Hospital" : "Raju Goud"} />
+              </div>
+
+              {role === "employer" && (
+                <div className="space-y-2">
+                  <span className="block text-base font-extrabold text-foreground">{lang === "te" ? "సంస్థ రకం" : "Organisation type"} *</span>
+                  <div className="grid grid-cols-3 gap-2">
+                    {(["hospital", "clinic", "pharmacy"] as const).map((type) => (
                       <button
-                        key={item.id}
+                        key={type}
                         type="button"
-                        onClick={() => toggleTitle(item.id)}
-                        className={`flex min-h-14 items-center gap-2 rounded-xl border-2 px-2.5 py-2 text-left text-xs font-extrabold transition-colors ${
-                          picked
-                            ? "border-seeker bg-seeker-soft text-seeker"
-                            : "border-border bg-card text-foreground"
+                        onClick={() => setEmployerType(type)}
+                        className={`min-h-14 rounded-xl border-2 px-2 text-sm font-extrabold ${
+                          employerType === type ? "border-employer bg-employer text-employer-foreground" : "border-border bg-card text-foreground"
                         }`}
                       >
-                        <span className="text-xl" aria-hidden="true">{item.icon}</span>
-                        <span className="leading-tight">{lang === "te" ? item.nameTe : item.nameEn}</span>
+                        {type === "hospital" ? "🏥 ఆసుపత్రి" : type === "clinic" ? "🩺 క్లినిక్" : "💊 ఫార్మసీ"}
                       </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <label htmlFor="join-qual" className="block text-base font-extrabold text-foreground">
-                  {t("qualificationLabel", lang)}
-                </label>
-                <VoiceInput
-                  id="join-qual"
-                  value={qualification}
-                  onChange={setQualification}
-                  placeholder={lang === "te" ? "ఉదా: GNM, B.Sc, D.Pharm, DMLT, 10th" : "e.g. GNM, B.Sc Nursing, D.Pharm, DMLT"}
-                />
-              </div>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div className="space-y-2">
-                  <span className="block text-base font-extrabold text-foreground">
-                    {t("experienceLabel", lang)}
-                  </span>
-                  <div className="flex items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={() => setExperienceYears((n) => Math.max(0, n - 1))}
-                      aria-label="Decrease experience"
-                      className="tap-target flex w-14 items-center justify-center rounded-xl border-2 border-border bg-secondary text-foreground"
-                    >
-                      <Minus className="size-6" />
-                    </button>
-                    <span className="min-w-14 text-center text-2xl font-extrabold text-foreground">
-                      {experienceYears}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setExperienceYears((n) => Math.min(45, n + 1))}
-                      aria-label="Increase experience"
-                      className="tap-target flex w-14 items-center justify-center rounded-xl border-2 border-border bg-secondary text-foreground"
-                    >
-                      <Plus className="size-6" />
-                    </button>
+                    ))}
                   </div>
                 </div>
-
-                <div className="space-y-2">
-                  <label htmlFor="join-salary" className="block text-base font-extrabold text-foreground">
-                    {t("expectedSalaryLabel", lang)}
-                  </label>
-                  <VoiceInput
-                    id="join-salary"
-                    type="number"
-                    digitsOnly
-                    value={expectedSalary}
-                    onChange={setExpectedSalary}
-                    placeholder="15000"
-                  />
-                </div>
-              </div>
+              )}
 
               <div className="space-y-2">
-                <label htmlFor="join-avail-date" className="block text-base font-extrabold text-foreground">
-                  {t("availableFromLabel", lang)}
-                </label>
-                <input
-                  id="join-avail-date"
-                  type="date"
-                  value={availableFrom}
-                  onChange={(e) => setAvailableFrom(e.target.value)}
-                  className="tap-target w-full rounded-xl border-2 border-input bg-card px-4 text-lg font-medium text-foreground focus:border-primary focus:outline-none"
-                />
+                <label htmlFor="join-place" className="block text-base font-extrabold text-foreground">{t("placeLabel", lang)} *</label>
+                <PlacePicker id="join-place" value={place} onChange={setPlace} required />
               </div>
 
-              <label className="flex min-h-16 cursor-pointer items-center justify-between gap-3 rounded-2xl border-2 border-seeker-border bg-seeker-soft p-4">
-                <div>
-                  <span className="block text-base font-extrabold text-foreground">{t("iAmAvailable", lang)}</span>
-                  <span className="block text-xs font-medium text-muted-foreground">{t("iAmAvailableHint", lang)}</span>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={isAvailable}
-                  onChange={(e) => setIsAvailable(e.target.checked)}
-                  className="size-7 accent-primary"
-                />
-              </label>
-            </>
-          )}
-
-          <button
-            type="submit"
-            disabled={submitting}
-            className={`tap-target w-full rounded-2xl px-6 text-xl font-extrabold transition-opacity disabled:opacity-60 ${
-              role === "employer"
-                ? "bg-employer text-employer-foreground"
-                : "bg-seeker text-seeker-foreground"
-            }`}
-          >
-            {submitting ? (lang === "te" ? "సేవ్ అవుతోంది..." : "Saving...") : t("joinSubmit", lang)}
-          </button>
-        </form>
+              {role === "seeker" && (
+                <>
+                  <div className="space-y-2">
+                    <span className="block text-base font-extrabold text-foreground">{t("titlesWantedLabel", lang)} *</span>
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                      {JOB_ROLES.map((item) => {
+                        const picked = titles.includes(item.id);
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => toggleTitle(item.id)}
+                            className={`flex min-h-14 items-center gap-2 rounded-xl border-2 px-2.5 py-2 text-left text-xs font-extrabold ${
+                              picked ? "border-seeker bg-seeker-soft text-seeker" : "border-border bg-card text-foreground"
+                            }`}
+                          >
+                            <span className="text-xl" aria-hidden="true">{item.icon}</span>
+                            <span className="leading-tight">{lang === "te" ? item.nameTe : item.nameEn}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <label htmlFor="join-qual" className="block text-base font-extrabold text-foreground">{t("qualificationLabel", lang)}</label>
+                    <VoiceInput id="join-qual" value={qualification} onChange={setQualification} placeholder="GNM, B.Sc, D.Pharm, DMLT" />
+                  </div>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div className="space-y-2">
+                      <span className="block text-base font-extrabold text-foreground">{t("experienceLabel", lang)}</span>
+                      <div className="flex items-center gap-3">
+                        <button type="button" onClick={() => setExperienceYears((value) => Math.max(0, value - 1))} aria-label="Decrease experience" className="tap-target flex w-14 items-center justify-center rounded-xl border-2 border-border bg-secondary text-foreground"><Minus className="size-6" /></button>
+                        <span className="min-w-14 text-center text-2xl font-extrabold text-foreground">{experienceYears}</span>
+                        <button type="button" onClick={() => setExperienceYears((value) => Math.min(45, value + 1))} aria-label="Increase experience" className="tap-target flex w-14 items-center justify-center rounded-xl border-2 border-border bg-secondary text-foreground"><Plus className="size-6" /></button>
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      <label htmlFor="join-salary" className="block text-base font-extrabold text-foreground">{t("expectedSalaryLabel", lang)}</label>
+                      <VoiceInput id="join-salary" type="number" digitsOnly value={expectedSalary} onChange={setExpectedSalary} placeholder="15000" />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <label htmlFor="join-avail-date" className="block text-base font-extrabold text-foreground">{t("availableFromLabel", lang)}</label>
+                    <input id="join-avail-date" type="date" value={availableFrom} onChange={(event) => setAvailableFrom(event.target.value)} className="tap-target w-full rounded-xl border-2 border-input bg-card px-4 text-lg font-medium text-foreground focus:border-primary focus:outline-none" />
+                  </div>
+                  <label className="flex min-h-16 cursor-pointer items-center justify-between gap-3 rounded-2xl border-2 border-seeker-border bg-seeker-soft p-4">
+                    <div>
+                      <span className="block text-base font-extrabold text-foreground">{t("iAmAvailable", lang)}</span>
+                      <span className="block text-xs font-medium text-muted-foreground">{t("iAmAvailableHint", lang)}</span>
+                    </div>
+                    <input type="checkbox" checked={isAvailable} onChange={(event) => setIsAvailable(event.target.checked)} className="size-7 accent-primary" />
+                  </label>
+                </>
+              )}
+              <button type="submit" disabled={submitting} className={`tap-target w-full rounded-2xl px-6 text-xl font-extrabold disabled:opacity-60 ${role === "employer" ? "bg-employer text-employer-foreground" : "bg-seeker text-seeker-foreground"}`}>
+                {submitting ? (lang === "te" ? "సేవ్ అవుతోంది..." : "Saving...") : t("joinSubmit", lang)}
+              </button>
+            </form>
+          </>
+        )}
       </main>
     </>
   );
