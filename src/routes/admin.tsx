@@ -10,6 +10,9 @@ import { useApp } from "@/lib/app-context";
 import { getJobRole, getRoleLabel, type AdminDashboardData } from "@/lib/domain";
 import { statusLabel } from "@/lib/i18n";
 import { getAdminDashboard } from "@/lib/bharosearch.functions";
+import { setWhatsAppProofOverride } from "@/lib/whatsapp-proof.functions";
+import { WhatsAppProofBadge } from "@/components/WhatsAppProofBadge";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -28,6 +31,8 @@ export const Route = createFileRoute("/admin")({
 function AdminPage() {
   const { lang } = useApp();
   const adminFn = useServerFn(getAdminDashboard);
+  const overrideFn = useServerFn(setWhatsAppProofOverride);
+  const [savingProof, setSavingProof] = React.useState<string | null>(null);
 
   const [pin, setPin] = React.useState("");
   const [loading, setLoading] = React.useState(false);
@@ -58,6 +63,17 @@ function AdminPage() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const overrideProof = async (memberId: string, approved: boolean) => {
+    setSavingProof(memberId);
+    try {
+      await overrideFn({ data: { pin: pin.trim(), memberId, approved } });
+      await loadAdmin();
+      toast.success(lang === "te" ? "రుజువు అనుమతి మార్చబడింది" : "Proof approval updated");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not update proof approval.");
+    } finally { setSavingProof(null); }
   };
 
   return (
@@ -175,6 +191,7 @@ function AdminPage() {
                     <tr>
                       <th className="py-2 pr-3">Code</th>
                       <th className="py-2 pr-3">Side</th>
+                      <th className="py-2 pr-3">WhatsApp proof</th>
                       <th className="py-2 pr-3">Name</th>
                       <th className="py-2 pr-3">Phone</th>
                       <th className="py-2 pr-3">Place</th>
@@ -186,6 +203,7 @@ function AdminPage() {
                       <tr key={m.id}>
                         <td className="py-2.5 pr-3 font-display font-extrabold text-primary">{m.memberCode}</td>
                         <td className="py-2.5 pr-3">{m.role === "employer" ? "🏥 Employer" : "👩‍⚕️ Seeker"}</td>
+                        <td className="py-2.5 pr-3">{m.role === "seeker" && m.waCode ? <div className="space-y-2"><WhatsAppProofBadge member={m} lang={lang} /><p className="text-xs text-muted-foreground">{m.waProofStatus}{m.waProofOverride ? " · Admin approved" : ""}</p>{m.waProofStatus !== "verified" && <Button variant="outline" disabled={savingProof === m.id} onClick={() => void overrideProof(m.id, !m.waProofOverride)} className="min-h-12 whitespace-normal">{m.waProofOverride ? (lang === "te" ? "అనుమతి తీసివేయండి" : "Remove override") : (lang === "te" ? "అప్లై చేయడానికి అనుమతించండి" : "Allow Apply / Accept")}</Button>}</div> : "—"}</td>
                         <td className="py-2.5 pr-3 font-bold">{m.name}</td>
                         <td className="py-2.5 pr-3">{m.phone}</td>
                         <td className="py-2.5 pr-3">{m.place}</td>

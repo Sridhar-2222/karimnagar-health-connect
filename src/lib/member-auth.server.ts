@@ -10,6 +10,15 @@ export interface MemberRow {
   name: string;
   phone: string;
   phone_verified_at: string | null;
+  wa_code: string | null;
+  wa_proof_status: string | null;
+  wa_has_proof: boolean;
+  wa_proof_override: boolean;
+  custom_title: string;
+  past_work: string;
+  skills: string;
+  preferred_shift: string;
+  languages: string;
   employer_type: string;
   place: string;
   titles: string[];
@@ -25,7 +34,7 @@ export interface MemberRow {
 }
 
 export const MEMBER_SELECT =
-  "id, role, member_code, public_seq, name, phone, phone_verified_at, employer_type, place, titles, qualification, experience_years, expected_salary, available_from, is_available, available_today_date, available_today_titles, available_today_place, created_at";
+  "id, role, member_code, public_seq, name, phone, phone_verified_at, wa_code, wa_proof_status, wa_has_proof, wa_proof_override, custom_title, past_work, skills, preferred_shift, languages, employer_type, place, titles, qualification, experience_years, expected_salary, available_from, is_available, available_today_date, available_today_titles, available_today_place, created_at";
 
 export function mapMemberRow(row: MemberRow): MemberProfile {
   return {
@@ -36,6 +45,15 @@ export function mapMemberRow(row: MemberRow): MemberProfile {
     name: row.name,
     phone: row.phone,
     whatsappVerified: Boolean(row.phone_verified_at),
+    waCode: row.wa_code,
+    waProofStatus: row.wa_proof_status === "pending" || row.wa_proof_status === "verified" || row.wa_proof_status === "rejected" ? row.wa_proof_status : null,
+    waHasProof: row.wa_has_proof,
+    waProofOverride: row.wa_proof_override,
+    customTitle: row.custom_title,
+    pastWork: row.past_work,
+    skills: row.skills,
+    preferredShift: row.preferred_shift,
+    languages: row.languages,
     employerType: row.employer_type === "clinic" || row.employer_type === "pharmacy" ? row.employer_type : "hospital",
     place: row.place,
     titles: row.titles ?? [],

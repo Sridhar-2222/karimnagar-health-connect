@@ -19,6 +19,7 @@ import {
 import { MEMBER_SELECT, getMemberForDevice, mapMemberRow, requireVerifiedMember } from "./member-auth.server";
 import { sendMemberPush } from "./notifications.server";
 import { getRatingSummaries } from "./ratings.server";
+import { requireSeekerProof } from "./whatsapp-profile";
 
 const deviceKeySchema = z.string().regex(/^[0-9a-f]{64}$/i, "Invalid device key");
 const APPLICATION_SELECT = "id, job_id, seeker_id, status, initiated_by, created_at, updated_at";
@@ -214,6 +215,7 @@ export const applyToJob = createServerFn({ method: "POST" })
   .inputValidator((input) => z.object({ deviceKey: deviceKeySchema, jobId: z.string().uuid() }).parse(input))
   .handler(async ({ data }): Promise<{ applied: boolean; pushSent: number }> => {
     const seeker = await requireVerifiedMember(data.deviceKey, "seeker");
+    requireSeekerProof(mapMemberRow(seeker));
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: job, error: jobError } = await supabaseAdmin
       .from("jobs")
@@ -605,6 +607,7 @@ export const updateApplicationStatus = createServerFn({ method: "POST" })
       if (!isSeeker || application.status !== "interested" || application.initiated_by !== "employer" || job.status !== "open") {
         throw new Error("Only the candidate can accept an Interested request on an open job.");
       }
+      requireSeekerProof(mapMemberRow(member));
       nextStatus = "shortlisted";
     }
 

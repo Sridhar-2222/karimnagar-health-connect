@@ -266,22 +266,32 @@ export type Database = {
           available_today_place: string
           available_today_titles: string[]
           created_at: string
+          custom_title: string
           device_key_hash: string
           employer_type: string
           expected_salary: number | null
           experience_years: number
           id: string
           is_available: boolean
+          languages: string
           member_code: string
           name: string
+          past_work: string
           phone: string
           phone_verified_at: string | null
           place: string
+          preferred_shift: string
           public_seq: number
           qualification: string
           role: string
+          skills: string
           titles: string[]
           updated_at: string
+          wa_code: string | null
+          wa_has_proof: boolean
+          wa_profile: Json | null
+          wa_proof_override: boolean
+          wa_proof_status: string | null
         }
         Insert: {
           available_from?: string | null
@@ -289,22 +299,32 @@ export type Database = {
           available_today_place?: string
           available_today_titles?: string[]
           created_at?: string
+          custom_title?: string
           device_key_hash: string
           employer_type?: string
           expected_salary?: number | null
           experience_years?: number
           id?: string
           is_available?: boolean
+          languages?: string
           member_code: string
           name: string
+          past_work?: string
           phone: string
           phone_verified_at?: string | null
           place: string
+          preferred_shift?: string
           public_seq?: number
           qualification?: string
           role: string
+          skills?: string
           titles?: string[]
           updated_at?: string
+          wa_code?: string | null
+          wa_has_proof?: boolean
+          wa_profile?: Json | null
+          wa_proof_override?: boolean
+          wa_proof_status?: string | null
         }
         Update: {
           available_from?: string | null
@@ -312,22 +332,32 @@ export type Database = {
           available_today_place?: string
           available_today_titles?: string[]
           created_at?: string
+          custom_title?: string
           device_key_hash?: string
           employer_type?: string
           expected_salary?: number | null
           experience_years?: number
           id?: string
           is_available?: boolean
+          languages?: string
           member_code?: string
           name?: string
+          past_work?: string
           phone?: string
           phone_verified_at?: string | null
           place?: string
+          preferred_shift?: string
           public_seq?: number
           qualification?: string
           role?: string
+          skills?: string
           titles?: string[]
           updated_at?: string
+          wa_code?: string | null
+          wa_has_proof?: boolean
+          wa_profile?: Json | null
+          wa_proof_override?: boolean
+          wa_proof_status?: string | null
         }
         Relationships: []
       }
@@ -609,6 +639,7 @@ export type Database = {
           role: string
           verified_name: string | null
           verified_phone: string | null
+          wa_profile: Json | null
         }
         Insert: {
           code: string
@@ -620,6 +651,7 @@ export type Database = {
           role: string
           verified_name?: string | null
           verified_phone?: string | null
+          wa_profile?: Json | null
         }
         Update: {
           code?: string
@@ -631,6 +663,7 @@ export type Database = {
           role?: string
           verified_name?: string | null
           verified_phone?: string | null
+          wa_profile?: Json | null
         }
         Relationships: []
       }

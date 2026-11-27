@@ -2,6 +2,8 @@ import * as React from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, ChevronDown, ChevronUp } from "lucide-react";
 import { AppHeader } from "@/components/AppHeader";
+import { Button } from "@/components/ui/button";
+import { WhatsAppProofBadge } from "@/components/WhatsAppProofBadge";
 import { useApp } from "@/lib/app-context";
 import { JOB_ROLES, isProfileComplete } from "@/lib/domain";
 import { t } from "@/lib/i18n";
@@ -46,6 +48,10 @@ function HomePage() {
             {t("homeHeadline", lang)}
           </h1>
         </section>
+
+        <Button asChild className="tap-target h-auto min-h-16 w-full whitespace-normal rounded-2xl bg-whatsapp px-5 py-4 text-center text-lg font-extrabold text-whatsapp-foreground hover:bg-whatsapp/90">
+          <a href="https://wa.me/917842449808?text=HEALTH%20JOBS" target="_blank" rel="noopener noreferrer">📲 వాట్సాప్‌లో అప్లై చేయండి / Apply on WhatsApp</a>
+        </Button>
 
         <section className="grid grid-cols-1 gap-4 sm:grid-cols-2" aria-label="Main actions">
           <Link
@@ -114,6 +120,7 @@ function HomePage() {
                 {member.memberCode} · {member.place}
               </p>
               <p className="truncate text-lg font-extrabold text-foreground">{member.name}</p>
+              <WhatsAppProofBadge member={member} lang={lang} />
             </div>
             <div className="flex gap-2">
               <Link

@@ -82,8 +82,8 @@ export function statusLabel(status: JobStatus, lang: Lang): string {
 
 export const PAGE_AUDIO_HELP: Record<string, { te: string; en: string }> = {
   home: {
-    te: "భరోసెర్చ్ హెల్త్ జాబ్స్ కరీంనగర్‌కు స్వాగతం. ఉద్యోగం కావాలి లేదా సిబ్బంది కావాలి నొక్కండి. ఈరోజు అర్జెంట్ షిఫ్టుల కోసం పెద్ద బిజుళ్ళు టైల్ నొక్కండి. అక్కడ ఈరోజు అందుబాటులో ఆన్ చేయవచ్చు లేదా అర్జెంట్ సిబ్బంది అవసరం పోస్ట్ చేయవచ్చు.",
-    en: "Welcome to BharoSearch Health Jobs for Karimnagar district. Tap I want a job or I need staff. For same-day urgent shifts, tap the big lightning tile to mark Available today or post an urgent need.",
+    te: "భరోసెర్చ్ హెల్త్ జాబ్స్ కరీంనగర్‌కు స్వాగతం. వాట్సాప్‌లో అప్లై చేయండి బటన్ నొక్కితే HEALTH JOBS సందేశం సిద్ధంగా ఉంటుంది. Send నొక్కండి. ఉద్యోగం కావాలి లేదా సిబ్బంది కావాలి నొక్కవచ్చు. ఈరోజు అర్జెంట్ షిఫ్టుల కోసం బిజుళ్ళు టైల్ నొక్కండి.",
+    en: "Welcome to BharoSearch Health Jobs for Karimnagar. Apply on WhatsApp opens a ready-made HEALTH JOBS message; tap Send. You can also choose I want a job, I need staff, or Today / Urgent shifts.",
   },
   join: {
     te: "పెద్ద ఆకుపచ్చ వాట్సాప్ లాగిన్ బటన్ నొక్కండి. వాట్సాప్ తెరుచుకుంటుంది, Send నొక్కి ఇక్కడికి తిరిగి రండి. మీ ఫోన్ నంబర్ టైప్ చేయాల్సిన అవసరం లేదు. లాగిన్ అయ్యాక మీ పేరు మరియు మిగిలిన వివరాలు పూర్తి చేయండి.",
@@ -94,19 +94,19 @@ export const PAGE_AUDIO_HELP: Record<string, { te: string; en: string }> = {
     en: "Welcome to BharoSearch Health Jobs. Your member code is shown on this opening page. No password is needed because this phone stays signed in. You can share on WhatsApp to invite others.",
   },
   jobs: {
-    te: "ఇక్కడ అన్ని ఉద్యోగ కార్డులు అజ్ఞాతంగా ఉంటాయి. దరఖాస్తు చేయండి. ఆసుపత్రి షార్ట్‌లిస్ట్ చేసిన తర్వాత మాత్రమే ఇరువురి పేర్లు మరియు ఫోన్ బటన్లు కనిపిస్తాయి. Interested వచ్చిన ఉద్యోగానికి Accept నొక్కవచ్చు.",
-    en: "All job cards are anonymous. Apply first. Names and Call or WhatsApp buttons appear only after the employer shortlists you. You can Accept or decline an employer's Interested request.",
+    te: "ఇక్కడ ఉద్యోగ కార్డులు అజ్ఞాతంగా ఉంటాయి. వాట్సాప్ రుజువు పరిశీలన పెండింగ్‌లో ఉంటే ఉద్యోగాలు చూడవచ్చు; పరిశీలన పూర్తయ్యాక లేదా అడ్మిన్ అనుమతిస్తే దరఖాస్తు లేదా Accept నొక్కవచ్చు. మ్యాచ్ అయిన తర్వాత మాత్రమే పేర్లు మరియు ఫోన్ కనిపిస్తాయి.",
+    en: "Job cards are anonymous. While WhatsApp proof is pending, you can browse; Apply and Accept unlock after verification or admin approval. Names and phone buttons appear only after a match.",
   },
   employer: {
     te: "దరఖాస్తుదారుల పేరు మరియు ఫోన్ మొదట దాగి ఉంటాయి. షార్ట్‌లిస్ట్ నొక్కిన తర్వాత మాత్రమే ఇరువురికీ పేర్లు మరియు కాంటాక్ట్ బటన్లు కనిపిస్తాయి. సిద్ధంగా ఉన్న అభ్యర్థికి Interested పంపవచ్చు.",
     en: "Applicant names and phones are hidden first. Shortlist to reveal contact details to both sides. You can also send Interested to an available candidate; they must Accept before contact details unlock.",
   },
   urgent: {
-    te: "ఇక్కడ అర్జెంట్ షిఫ్టు కార్డులు అజ్ఞాతంగా ఉంటాయి. ఉద్యోగార్థులు ఈరోజు అందుబాటులో ఆన్ చేసి Accept నొక్కవచ్చు. Accept అయ్యాక మాత్రమే పేరు, ఫోన్ మరియు ప్రైవేట్ చాట్ తెరుచుకుంటాయి. షిఫ్ట్ ముగిసాక ఇరువురూ నక్షత్ర రేటింగ్ ఇవ్వవచ్చు.",
-    en: "Urgent shift cards are anonymous. Seekers can mark Available today and tap Accept. Names, phone buttons, and private chat unlock only after acceptance. Both sides can leave a star rating after the shift.",
+    te: "అర్జెంట్ షిఫ్టు కార్డులు అజ్ఞాతంగా ఉంటాయి. వాట్సాప్ రుజువు పెండింగ్‌లో ఉంటే Accept చేయడానికి పరిశీలన లేదా అడ్మిన్ అనుమతి కావాలి. Accept అయ్యాక మాత్రమే పేరు, ఫోన్ మరియు చాట్ తెరుచుకుంటాయి. షిఫ్ట్ ముగిసాక నక్షత్ర రేటింగ్ ఇవ్వవచ్చు.",
+    en: "Urgent shifts stay anonymous. Pending WhatsApp proof needs verification or admin approval before Accept. Names, phone buttons, and chat unlock only after acceptance. Rate each other after the shift.",
   },
   admin: {
-    te: "ఇది అడ్మిన్ పేజీ. అడ్మిన్ పిన్ నమోదు చేసి ఉద్యోగాలు, సభ్యులు, అర్జెంట్ షిఫ్టులు, రేటింగులు మరియు రిపోర్టులు చూడండి.",
-    en: "This is the admin page. Enter the admin PIN to view jobs, members, urgent shifts, ratings, reports, and reported chats.",
+    te: "అడ్మిన్ పిన్ నమోదు చేసి ఉద్యోగాలు, సభ్యులు, అర్జెంట్ షిఫ్టులు, రేటింగులు మరియు రిపోర్టులు చూడండి. ఉద్యోగార్థి వాట్సాప్ కోడ్ మరియు రుజువు స్థితి కనిపిస్తాయి. అవసరమైతే అప్లై లేదా Accept చేయడానికి అనుమతించవచ్చు; అనుమతి తీసివేయవచ్చు.",
+    en: "Enter the admin PIN to view jobs, members, urgent shifts, ratings, and reports. Each WhatsApp seeker shows their HJ code and proof status. You can grant or remove an Apply / Accept override.",
   },
 };

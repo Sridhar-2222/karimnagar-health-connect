@@ -154,6 +154,15 @@ export interface MemberProfile {
   name: string;
   phone: string;
   whatsappVerified: boolean;
+  waCode?: string | null;
+  waProofStatus?: "pending" | "verified" | "rejected" | null;
+  waHasProof?: boolean;
+  waProofOverride?: boolean;
+  customTitle?: string;
+  pastWork?: string;
+  skills?: string;
+  preferredShift?: string;
+  languages?: string;
   employerType: EmployerType;
   place: string;
   titles: string[];

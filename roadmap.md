@@ -20,3 +20,5 @@
 - [x] Verify urgent-slot races, both rating directions, chat permissions/media/block/report, and update project notes
 - [ ] Live phone confirmation: send a real `JOBS LOGIN <CODE>` to the WhatsApp bot and verify a successful claim; test real push delivery after VAPID setup
 - [ ] User setup: add `ADMIN_PIN`, `VAPID_PUBLIC_KEY`, and `VAPID_PRIVATE_KEY` in Project Settings → Secrets to unlock `/admin` and live Web Push notifications
+- [x] Import optional WhatsApp seeker profiles, retain HJ/proof data, enforce proof approval on Apply/Accept, add admin override and home WhatsApp entry
+- [x] Test profile mapping, legacy compatibility, proof gates, and browser entry; document external bot limitations

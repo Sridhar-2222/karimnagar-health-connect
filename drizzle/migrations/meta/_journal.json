@@ -29,6 +29,13 @@
       "when": 1795805084024,
       "tag": "0003_index_chat_and_report_foreign_keys",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795806687182,
+      "tag": "0004_whatsapp_seeker_profiles_and_proof",
+      "breakpoints": true
     }
   ]
 }

@@ -12,6 +12,9 @@ import { useApp } from "@/lib/app-context";
 import { JOB_ROLES, getJobRole, getRoleLabel, isProfileComplete, karimnagarDateKey, type UrgentAvailability, type UrgentShift } from "@/lib/domain";
 import { acceptUrgentShift, cancelUrgentAssignment, createUrgentShift, listUrgentShifts, updateAvailableToday, updateUrgentShiftStatus } from "@/lib/urgent-chat.functions";
 import { DEMO_URGENT_SHIFTS } from "@/lib/demo-data";
+import { Button } from "@/components/ui/button";
+import { WhatsAppProofBadge } from "@/components/WhatsAppProofBadge";
+import { canSubmitSeekerProof } from "@/lib/whatsapp-profile";
 
 export const Route = createFileRoute("/urgent")({
   validateSearch: (search: Record<string, unknown>): { role?: string } => {
@@ -52,6 +55,7 @@ function UrgentPage() {
 
   const completeEmployer = member?.role === "employer" && isProfileComplete(member);
   const completeSeeker = member?.role === "seeker" && isProfileComplete(member);
+  const proofPending = !demoMode && member?.role === "seeker" && !canSubmitSeekerProof(member);
 
   const load = React.useCallback(async () => {
     if (demoMode) {
@@ -178,6 +182,7 @@ function UrgentPage() {
     <>
       <AppHeader pageKey="urgent" />
       <main className="mx-auto max-w-2xl space-y-4 px-4 py-5">
+        {member && <WhatsAppProofBadge member={member} lang={lang} />}
         <section className="tile-employer rounded-3xl p-5 text-center">
           <p className="text-4xl">⚡</p>
           <h1 className="mt-1 text-2xl font-extrabold text-foreground">{lang === "te" ? "ఈరోజు / అర్జెంట్ షిఫ్టులు" : "Today / Urgent shifts"}</h1>
@@ -222,7 +227,7 @@ function UrgentPage() {
             {shift.note && <p className="rounded-xl bg-muted p-3 text-sm font-medium text-foreground">{shift.note}</p>}
 
             {!completeEmployer && acceptedAssignmentId && shift.employerName && shift.employerPhone && <div className="space-y-3 rounded-2xl border border-seeker-border bg-seeker-soft p-3"><p className="font-extrabold text-seeker">✅ {lang === "te" ? "మ్యాచ్ — కాంటాక్ట్ తెరిచింది" : "Matched — contact unlocked"}</p><p className="text-lg font-extrabold text-foreground">{shift.employerName}</p><ContactButtons phone={shift.employerPhone} whatsappText={`Namaste ${shift.employerName}, regarding ${shift.urgentCode} on BharoSearch Health Jobs.`} /><ChatPanel sourceType="urgent" sourceId={acceptedAssignmentId} /><ShiftRating assignmentId={acceptedAssignmentId} shiftDate={shift.shiftDate} startTime={shift.startTime} endTime={shift.endTime} myRating={shift.myRating} onRated={() => void load()} /></div>}
-            {!completeEmployer && !acceptedAssignmentId && <button type="button" disabled={shift.status !== "open" || busyId === shift.id} onClick={() => void accept(shift)} className="tap-target w-full rounded-2xl bg-seeker px-5 text-lg font-extrabold text-seeker-foreground disabled:bg-muted disabled:text-muted-foreground">{shift.status === "open" ? (lang === "te" ? "✅ Accept — కాంటాక్ట్ చూడండి" : "✅ Accept — reveal contact") : (lang === "te" ? "స్థానాలు నిండాయి" : "Slots filled")}</button>}
+            {!completeEmployer && !acceptedAssignmentId && <Button type="button" disabled={proofPending || shift.status !== "open" || busyId === shift.id} onClick={() => void accept(shift)} className="tap-target h-auto w-full whitespace-normal rounded-2xl bg-seeker px-5 py-3 text-lg font-extrabold text-seeker-foreground disabled:bg-muted disabled:text-muted-foreground">{proofPending ? (lang === "te" ? "రుజువు పరిశీలన పెండింగ్" : "Proof check pending") : shift.status === "open" ? (lang === "te" ? "✅ Accept — కాంటాక్ట్ చూడండి" : "✅ Accept — reveal contact") : (lang === "te" ? "స్థానాలు నిండాయి" : "Slots filled")}</Button>}
 
             {completeEmployer && <div className="space-y-3 border-t border-border pt-3"><div className="flex gap-2">{shift.status === "closed" ? <button type="button" onClick={() => void changeShiftStatus(shift, "open")} className="min-h-11 rounded-xl border-2 border-seeker-border bg-seeker-soft px-4 text-sm font-extrabold text-seeker">{lang === "te" ? "తిరిగి తెరవండి" : "Reopen"}</button> : <button type="button" onClick={() => void changeShiftStatus(shift, "closed")} className="min-h-11 rounded-xl border-2 border-border px-4 text-sm font-extrabold text-muted-foreground">{lang === "te" ? "షిఫ్ట్ మూసివేయండి" : "Close shift"}</button>}</div>{shift.assignments.length === 0 ? <p className="text-sm font-bold text-muted-foreground">{lang === "te" ? "ఇంకా ఎవరూ Accept చేయలేదు" : "No one has accepted yet"}</p> : shift.assignments.map((assignment) => <div key={assignment.id} className="space-y-3 rounded-2xl border border-border p-4"><div className="flex justify-between gap-2"><div><p className="text-lg font-extrabold text-foreground">{assignment.name ?? assignment.candidateCode}</p><p className="text-xs font-bold text-primary">{assignment.titles.map((id) => getRoleLabel(id, lang)).join(" · ")}</p><p className="text-xs font-bold text-muted-foreground">{assignment.place}{assignment.ratingCount > 0 ? ` · ⭐ ${assignment.ratingAvg} (${assignment.ratingCount})` : ""}</p></div><span className="text-xs font-extrabold text-muted-foreground">{assignment.status}</span></div>{assignment.status === "accepted" && assignment.phone && assignment.name && <><ContactButtons phone={assignment.phone} whatsappText={`Namaste ${assignment.name}, regarding ${shift.urgentCode} on BharoSearch Health Jobs.`} /><ChatPanel sourceType="urgent" sourceId={assignment.id} /><ShiftRating assignmentId={assignment.id} shiftDate={shift.shiftDate} startTime={shift.startTime} endTime={shift.endTime} myRating={assignment.myRating} onRated={() => void load()} /><button type="button" onClick={() => void cancelPerson(assignment.id)} className="min-h-11 w-full rounded-xl border-2 border-destructive text-sm font-extrabold text-destructive">{lang === "te" ? "రద్దు / మార్పు" : "Cancel / replace person"}</button></>}</div>)}</div>}
           </article>;

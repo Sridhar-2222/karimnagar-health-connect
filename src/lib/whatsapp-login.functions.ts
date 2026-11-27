@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { buildMemberCodeBase, isValidIndianPhone, normalizePhone, type MemberProfile, type MemberRole } from "./domain";
 import { MEMBER_SELECT, getMemberForDevice, mapMemberRow } from "./member-auth.server";
+import { mapWhatsAppSeekerProfile, parseWhatsAppProfile, type WhatsAppProfile } from "./whatsapp-profile";
 
 const deviceKeySchema = z.string().regex(/^[0-9a-f]{64}$/i, "Invalid device key");
 const roleSchema = z.enum(["seeker", "employer"]);
@@ -11,7 +12,7 @@ const RX_PUBLISHABLE_KEY = "sb_publishable_JqyG8yttNL0nOLEkOiH0Zw_68xKgW7C";
 
 function makeLoginCode(): string {
   const random = crypto.getRandomValues(new Uint8Array(10));
-  return Array.from(random, (value) => CODE_ALPHABET[value % CODE_ALPHABET.length]!).join("");
+  return Array.from(random, (value) => CODE_ALPHABET[value % CODE_ALPHABET.length] ?? "A").join("");
 }
 
 interface RxClaimResult {
@@ -19,6 +20,7 @@ interface RxClaimResult {
   phone?: string;
   name?: string;
   reason?: string;
+  wa_profile?: unknown;
 }
 
 async function claimWithWhatsAppBot(code: string): Promise<RxClaimResult> {
@@ -46,6 +48,7 @@ async function bindVerifiedMember(input: {
   role: MemberRole;
   phone: string;
   whatsappName: string;
+  waProfile: WhatsAppProfile | null;
 }): Promise<MemberProfile> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { sha256Hex } = await import("./web-push.server");
@@ -70,16 +73,23 @@ async function bindVerifiedMember(input: {
     throw new Error("This WhatsApp number is linked to a different profile on this device. Contact the owner for help.");
   }
 
-  if (deviceMember || phoneMember.data) {
-    const id = deviceMember?.id ?? phoneMember.data!.id;
+  const existingMember = deviceMember ?? phoneMember.data;
+  const wa = input.role === "seeker" ? input.waProfile : null;
+  const proofFields = wa ? { wa_code: wa.code, wa_proof_status: wa.status, wa_has_proof: wa.has_proof, wa_profile: wa } : {};
+  const importedFields = wa && (!existingMember || existingMember.titles.length === 0)
+    ? mapWhatsAppSeekerProfile(wa) : {};
+  if (existingMember) {
+    const id = existingMember.id;
     const { data: updated, error } = await supabaseAdmin
       .from("members")
       .update({
         device_key_hash: deviceKeyHash,
         role: input.role,
         phone,
-        name,
+        name: existingMember.name === "WhatsApp Member" ? name : existingMember.name,
         phone_verified_at: verifiedAt,
+        ...proofFields,
+        ...importedFields,
       })
       .eq("id", id)
       .select(MEMBER_SELECT)
@@ -112,6 +122,8 @@ async function bindVerifiedMember(input: {
       place: "Karimnagar Town",
       titles: [],
       is_available: false,
+      ...proofFields,
+      ...importedFields,
     })
     .select(MEMBER_SELECT)
     .single();
@@ -155,7 +167,7 @@ export const checkWhatsAppLogin = createServerFn({ method: "POST" })
       const deviceKeyHash = await sha256Hex(data.deviceKey);
       const { data: challenge, error } = await supabaseAdmin
         .from("whatsapp_login_challenges")
-        .select("id, code, role, verified_phone, verified_name, expires_at, consumed_at")
+        .select("id, code, role, verified_phone, verified_name, wa_profile, expires_at, consumed_at")
         .eq("code", data.code)
         .eq("device_key_hash", deviceKeyHash)
         .maybeSingle();
@@ -164,6 +176,7 @@ export const checkWhatsAppLogin = createServerFn({ method: "POST" })
 
       let phone = challenge.verified_phone;
       let whatsappName = challenge.verified_name ?? "";
+      let waProfile = parseWhatsAppProfile(challenge.wa_profile);
       if (!phone) {
         if (new Date(challenge.expires_at).getTime() <= Date.now()) return { ok: false, reason: "expired" };
         const claimed = await claimWithWhatsAppBot(challenge.code);
@@ -173,9 +186,10 @@ export const checkWhatsAppLogin = createServerFn({ method: "POST" })
         }
         phone = claimed.phone ?? "";
         whatsappName = claimed.name?.trim() ?? "";
+        waProfile = parseWhatsAppProfile(claimed.wa_profile);
         const { error: saveError } = await supabaseAdmin
           .from("whatsapp_login_challenges")
-          .update({ verified_phone: normalizePhone(phone), verified_name: whatsappName, consumed_at: new Date().toISOString() })
+          .update({ verified_phone: normalizePhone(phone), verified_name: whatsappName, wa_profile: waProfile, consumed_at: new Date().toISOString() })
           .eq("id", challenge.id)
           .is("verified_phone", null);
         if (saveError) throw new Error(saveError.message);
@@ -186,6 +200,7 @@ export const checkWhatsAppLogin = createServerFn({ method: "POST" })
         role: challenge.role === "employer" ? "employer" : "seeker",
         phone,
         whatsappName,
+        waProfile,
       });
       return { ok: true, member };
     },

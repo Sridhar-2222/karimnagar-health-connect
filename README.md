@@ -10,6 +10,13 @@ Mobile-first, Telugu-first healthcare job board for Karimnagar district, Telanga
 - The server calls the shared `hj_claim_login(p_code)` RPC with the supplied publishable key and explicit public-schema headers. A verified phone is bound server-side; users never type it.
 - Existing typed-phone members have no verification timestamp and must re-verify before member-only reads or writes.
 
+## WhatsApp applications and proof
+
+- Home opens the bot with `HEALTH JOBS`; optional `wa_profile` from the login claim is validated and saved server-side, including the HJ code, proof state, and professional details.
+- Import fills seekers without existing titles; existing professional profiles and edited names are preserved. Unmatched titles are saved as Other with the original text. Missing/null bot profiles preserve the existing flow.
+- Pending/rejected imported profiles can browse but cannot Apply, accept Interested, or accept urgent shifts. The shared server check also blocks direct calls. PIN-authorized admin can grant/revoke a separate override without changing the bot's proof status.
+- Proof status refreshes on a new successful bot login; no separate bot proof-update endpoint has been supplied.
+
 ## Anonymous matching
 
 - Public job cards expose only job details, employer type, posted date, and `JOB-0000` code.
@@ -49,6 +56,9 @@ Publish after adding or changing secrets so the live app receives them.
 - DEMO data is preview-only and uses anonymous cards by default. No demo rows are seeded into production.
 
 ## Verification notes
+
+- WhatsApp profile addition: all 22 tests pass, including seven optional-profile/mapping/proof tests. Mobile and desktop browser checks verified the HEALTH JOBS link, simulated successful claim importing HJ-1001, opening-page badge, repeat-claim preservation, and pending Apply/urgent-Accept/Interested-Accept server rejection. Member saves could not escalate proof, and an incorrect admin PIN was rejected. Marking the temporary proof verified enabled Interested Accept and persisted the match/contact after reload. Temporary records were removed.
+- The bot's upcoming real `wa_profile` payload and a valid-PIN admin override were not exercised; profile status is refreshed on successful bot login. Real WhatsApp Send, audio playback, and push delivery were not tested in this addition.
 
 - 15 Vitest assertions pass across two test files: all 27 roles, anonymous member/candidate/urgent codes, phone normalization, Karimnagar distance and midnight, overnight rating eligibility, read-only chat rules, preview detection, mandatory verification, contact reveal, and `/` plus `/urgent` routing.
 - Temporary real-database mobile browser tests covered urgent posting, Available today, two seekers competing for one slot, anonymous loser versus contact-unlocked winner, read-only chat when filled, text and quick replies, private photo upload, hold-to-record voice-note upload, location sharing, block/report, both-side ratings, anonymous averages, and cancel/replace reopening the slot. No browser page errors occurred; temporary records and media were removed.

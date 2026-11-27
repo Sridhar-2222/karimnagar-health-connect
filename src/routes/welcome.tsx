@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Bell, CheckCircle2, Share2, ShieldCheck } from "lucide-react";
 import { AppHeader } from "@/components/AppHeader";
+import { WhatsAppProofBadge } from "@/components/WhatsAppProofBadge";
 import { useApp } from "@/lib/app-context";
 import { getJobRole, getRoleLabel, isProfileComplete } from "@/lib/domain";
 import { t } from "@/lib/i18n";
@@ -123,6 +124,8 @@ function WelcomePage() {
               <dd className="text-2xl font-extrabold text-foreground">{member.name}</dd>
               <dd className="mt-1 text-base font-bold text-primary">{titleText}</dd>
               <dd className="text-sm font-semibold text-muted-foreground">📍 {member.place}</dd>
+              <dd className="mt-2"><WhatsAppProofBadge member={member} lang={lang} /></dd>
+              {member.customTitle && <dd className="text-sm font-bold text-foreground">{member.customTitle}</dd>}
             </div>
 
             <div className="rounded-2xl border border-book-border bg-card p-4">

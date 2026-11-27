@@ -16,7 +16,8 @@ import {
   type UrgentShift,
   type UrgentShiftStatus,
 } from "./domain";
-import { getMemberForDevice, requireVerifiedMember } from "./member-auth.server";
+import { getMemberForDevice, mapMemberRow, requireVerifiedMember } from "./member-auth.server";
+import { requireSeekerProof } from "./whatsapp-profile";
 import { sendMemberPush } from "./notifications.server";
 import { getRatingSummaries } from "./ratings.server";
 import {
@@ -350,6 +351,7 @@ export const acceptUrgentShift = createServerFn({ method: "POST" })
   .inputValidator((input) => z.object({ deviceKey: deviceKeySchema, shiftId: z.string().uuid() }).parse(input))
   .handler(async ({ data }): Promise<{ assignmentId: string; accepted: boolean; pushSent: number }> => {
     const seeker = await requireVerifiedMember(data.deviceKey, "seeker");
+    requireSeekerProof(mapMemberRow(seeker));
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: shift, error: shiftError } = await supabaseAdmin
       .from("urgent_shifts")

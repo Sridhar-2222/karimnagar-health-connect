@@ -12,6 +12,9 @@ import { JOB_ROLES, getJobRole, getPlaceDistanceKm, getRoleLabel, isProfileCompl
 import { shiftLabel, t } from "@/lib/i18n";
 import { applyToJob, listOpenJobs, updateApplicationStatus, updateSeekerAvailability } from "@/lib/bharosearch.functions";
 import { DEMO_JOBS } from "@/lib/demo-data";
+import { Button } from "@/components/ui/button";
+import { WhatsAppProofBadge } from "@/components/WhatsAppProofBadge";
+import { canSubmitSeekerProof } from "@/lib/whatsapp-profile";
 
 export const Route = createFileRoute("/jobs")({
   validateSearch: (search: Record<string, unknown>): { role?: string } => {
@@ -158,6 +161,8 @@ function JobsPage() {
   };
 
   const completeSeeker = member?.role === "seeker" && isProfileComplete(member);
+  const proofPending = !demoMode && member?.role === "seeker" && !canSubmitSeekerProof(member);
+  const pendingLabel = lang === "te" ? "రుజువు పరిశీలన పెండింగ్" : "Proof check pending";
   const isAvailableNow = demoMode ? demoAvailable : Boolean(member?.isAvailable);
   const employerTypeLabel = (job: JobListing) =>
     job.employerType === "pharmacy" ? (lang === "te" ? "💊 ఫార్మసీ" : "💊 Pharmacy") : job.employerType === "clinic" ? (lang === "te" ? "🩺 క్లినిక్" : "🩺 Clinic") : (lang === "te" ? "🏥 ఆసుపత్రి" : "🏥 Hospital");
@@ -166,6 +171,7 @@ function JobsPage() {
     <>
       <AppHeader pageKey="jobs" />
       <main className="mx-auto max-w-2xl space-y-4 px-4 py-5">
+        {member && <WhatsAppProofBadge member={member} lang={lang} />}
         {completeSeeker ? (
           <section className="surface-card space-y-3 rounded-2xl p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -240,7 +246,7 @@ function JobsPage() {
                   {status === "interested" ? (
                     <div className="space-y-2 rounded-2xl bg-employer-soft p-3">
                       <p className="text-sm font-extrabold text-employer">🙋 {lang === "te" ? "ఈ ఆసుపత్రి మీపై ఆసక్తి చూపింది" : "This employer is interested in you"}</p>
-                      <button type="button" disabled={applyingId === job.id} onClick={() => void handleApplicationAction(job, "accept")} className="tap-target w-full rounded-2xl bg-seeker px-5 text-lg font-extrabold text-seeker-foreground">✅ {lang === "te" ? "అంగీకరించండి — కాంటాక్ట్ చూడండి" : "Accept — reveal contact"}</button>
+                      <Button type="button" disabled={proofPending || applyingId === job.id} onClick={() => void handleApplicationAction(job, "accept")} className="tap-target h-auto w-full whitespace-normal rounded-2xl bg-seeker px-5 py-3 text-lg font-extrabold text-seeker-foreground">{proofPending ? pendingLabel : (lang === "te" ? "✅ అంగీకరించండి — కాంటాక్ట్ చూడండి" : "✅ Accept — reveal contact")}</Button>
                       <button type="button" onClick={() => void handleApplicationAction(job, "decline")} className="min-h-11 w-full rounded-xl border-2 border-border bg-card text-sm font-bold text-muted-foreground">{lang === "te" ? "వద్దు" : "Decline"}</button>
                     </div>
                   ) : status === "shortlisted" && job.employerPhone ? (
@@ -253,9 +259,9 @@ function JobsPage() {
                     </div>
                   ) : (
                     <div className="space-y-2.5">
-                      <button type="button" disabled={status === "applied" || applyingId === job.id} onClick={() => void handleApply(job)} className={`tap-target flex w-full items-center justify-center gap-2 rounded-2xl px-5 text-lg font-extrabold ${status === "applied" ? "border-2 border-seeker-border bg-seeker-soft text-seeker" : "bg-seeker text-seeker-foreground"}`}>
-                        {status === "applied" ? <><CheckCircle2 className="size-5" /><span>{lang === "te" ? "దరఖాస్తు అయింది — షార్ట్‌లిస్ట్ కోసం వేచి ఉండండి" : "Applied — waiting for shortlist"}</span></> : <span>{t("applyNow", lang)}</span>}
-                      </button>
+                      <Button type="button" disabled={proofPending || status === "applied" || applyingId === job.id} onClick={() => void handleApply(job)} className={`tap-target h-auto whitespace-normal flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-3 text-lg font-extrabold ${status === "applied" ? "border-2 border-seeker-border bg-seeker-soft text-seeker" : "bg-seeker text-seeker-foreground"}`}>
+                        {proofPending ? pendingLabel : status === "applied" ? <><CheckCircle2 className="size-5" /><span>{lang === "te" ? "దరఖాస్తు అయింది — షార్ట్‌లిస్ట్ కోసం వేచి ఉండండి" : "Applied — waiting for shortlist"}</span></> : <span>{t("applyNow", lang)}</span>}
+                      </Button>
                       {status === "applied" && <button type="button" onClick={() => void handleApplicationAction(job, "decline")} className="min-h-10 w-full text-xs font-bold text-muted-foreground underline">{lang === "te" ? "దరఖాస్తు వెనక్కి తీసుకోండి" : "Withdraw application"}</button>}
                       {!status && <p className="flex items-center justify-center gap-1.5 text-center text-xs font-bold text-muted-foreground"><Lock className="size-3.5" />{lang === "te" ? "ఆసుపత్రి షార్ట్‌లిస్ట్ చేస్తేనే కాంటాక్ట్" : "Contact unlocks only after shortlist"}</p>}
                     </div>

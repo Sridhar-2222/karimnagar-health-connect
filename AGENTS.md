@@ -31,6 +31,8 @@ use the editor.
 
 ## Architecture Rules
 
+- **WhatsApp profile proof boundary**: Parse optional bot DTOs in the client-safe `whatsapp-profile` module, persist imported data only server-side, and gate seeker Apply/Interested-Accept/urgent-Accept with the shared proof check; overrides require PIN-verified server functions so member saves cannot grant approval.
+
 - **WhatsApp-verified device auth & anonymous matching**: `members`, `jobs`, `applications`, `push_subscriptions`, and `whatsapp_login_challenges` block direct browser access via RLS; TanStack Start server functions verify the device-key hash and WhatsApp verification, and return names/phones only for `shortlisted` applications or PIN-authorized admin reads. Public job and candidate DTOs use anonymous codes and must never embed member names or phones before a match.
 - **Atomic urgent shifts & ratings**: `urgent_shifts` and `urgent_assignments` use the service-role-only `accept_urgent_shift` row-locking function so concurrent accepts cannot overfill slots. Availability uses the `Asia/Kolkata` calendar date, urgent contact reveal requires an accepted assignment, cancellation hides contact again, and `shift_ratings` is insertable only by participants after the shift end.
 - **Matched-only private chat**: `chat_messages`, `member_blocks`, and `reports` have no direct browser policies; every read/write resolves the shortlisted application or accepted urgent assignment server-side. `chat-media` is a private bucket accessed only through short-lived signed URLs for participants or PIN-authorized admin, and send operations reject filled/closed work or either-direction blocks.

@@ -1,0 +1,3 @@
+ALTER TABLE public.members ADD COLUMN wa_code text, ADD COLUMN wa_proof_status text CHECK (wa_proof_status IN ('pending','verified','rejected')), ADD COLUMN wa_has_proof boolean NOT NULL DEFAULT false, ADD COLUMN wa_proof_override boolean NOT NULL DEFAULT false, ADD COLUMN wa_profile jsonb, ADD COLUMN custom_title text NOT NULL DEFAULT '', ADD COLUMN past_work text NOT NULL DEFAULT '', ADD COLUMN skills text NOT NULL DEFAULT '', ADD COLUMN preferred_shift text NOT NULL DEFAULT '', ADD COLUMN languages text NOT NULL DEFAULT '';
+ALTER TABLE public.whatsapp_login_challenges ADD COLUMN wa_profile jsonb;
+COMMENT ON COLUMN public.members.wa_proof_override IS 'PIN-authorized admin approval; never editable by member profile saves.';

@@ -11,6 +11,7 @@ import { JOB_ROLES, type EmployerType, type MemberRole } from "@/lib/domain";
 import { t } from "@/lib/i18n";
 import { registerMember } from "@/lib/bharosearch.functions";
 import { checkWhatsAppLogin, createWhatsAppLogin } from "@/lib/whatsapp-login.functions";
+import { isProfileComplete } from "@/lib/domain";
 
 export const Route = createFileRoute("/join")({
   validateSearch: (search: Record<string, unknown>): { role?: MemberRole } => {
@@ -114,6 +115,7 @@ function JoinPage() {
           setChallenge(null);
           setWaitingForWhatsApp(false);
           toast.success(lang === "te" ? "✓ వాట్సాప్ ద్వారా లాగిన్ అయింది" : "✓ Logged in with WhatsApp");
+          if (result.member.waCode && isProfileComplete(result.member)) await navigate({ to: "/welcome" });
           return;
         }
         if (result.reason === "not_yet") {
@@ -142,7 +144,7 @@ function JoinPage() {
       window.clearInterval(interval);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [challenge, checkLoginFn, deviceKey, lang, setRealMember, verified]);
+  }, [challenge, checkLoginFn, deviceKey, lang, setRealMember, verified, navigate]);
 
   const toggleTitle = (id: string) => {
     setTitles((previous) => (previous.includes(id) ? previous.filter((item) => item !== id) : [...previous, id]));
