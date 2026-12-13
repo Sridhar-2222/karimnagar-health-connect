@@ -4,7 +4,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { WhatsAppProofBadge } from "@/components/WhatsAppProofBadge";
 import { useApp } from "@/lib/app-context";
 import { getJobRole, getRoleLabel, isProfileComplete } from "@/lib/domain";
-import { t } from "@/lib/i18n";
+import { t, tr } from "@/lib/i18n";
 
 export const Route = createFileRoute("/welcome")({
   head: () => ({
@@ -35,7 +35,7 @@ function WelcomePage() {
       <>
         <AppHeader pageKey="welcome" />
         <main className="mx-auto max-w-xl px-4 py-12 text-center text-lg font-bold text-muted-foreground">
-          {lang === "te" ? "లోడ్ అవుతోంది..." : "Loading..."}
+          {tr(lang, "లోడ్ అవుతోంది...", "Loading...")}
         </main>
       </>
     );
@@ -47,7 +47,7 @@ function WelcomePage() {
         <AppHeader pageKey="welcome" />
         <main className="mx-auto max-w-xl space-y-4 px-4 py-12 text-center">
           <p className="text-xl font-extrabold text-foreground">
-            {lang === "te" ? "ముందుగా వాట్సాప్‌తో లాగిన్ చేయండి" : "Please log in with WhatsApp first"}
+            {tr(lang, "ముందుగా వాట్సాప్‌తో లాగిన్ చేయండి", "Please log in with WhatsApp first")}
           </p>
           <Link
             to="/join"
@@ -62,9 +62,7 @@ function WelcomePage() {
 
   const isEmployer = member.role === "employer";
   const titleText = isEmployer
-    ? lang === "te"
-      ? "🏥 ఆసుపత్రి / క్లినిక్ / ఫార్మసీ"
-      : "🏥 Employer (Hospital / Clinic / Pharmacy)"
+    ? tr(lang, "🏥 ఆసుపత్రి / క్లినిక్ / ఫార్మసీ", "🏥 Employer (Hospital / Clinic / Pharmacy)")
     : member.titles.map((id) => `${getJobRole(id).icon} ${getRoleLabel(id, lang)}`).join(" · ");
 
   const neededItems = isEmployer
@@ -131,7 +129,7 @@ function WelcomePage() {
             <div className="rounded-2xl border border-book-border bg-card p-4">
               <dd className="flex items-center gap-2 text-lg font-extrabold text-primary">
                 <ShieldCheck className="size-6 shrink-0" />
-                <span>{lang === "te" ? "WhatsApp ద్వారా లాగిన్ అయింది" : "Logged in with WhatsApp"}</span>
+                <span>{tr(lang, "WhatsApp ద్వారా లాగిన్ అయింది", "Logged in with WhatsApp")}</span>
               </dd>
               <p className="mt-1.5 text-sm font-bold text-muted-foreground">{t("noPasswordNote", lang)}</p>
             </div>

@@ -1,4 +1,16 @@
-export type Lang = "te" | "en";
+import { ROLE_HI } from "./i18n-hi";
+export type Lang = "te" | "en" | "hi";
+
+/** Owner, 13 Dec 2026: Telugu, English and Hindi. */
+export const LANGS: readonly { code: Lang; label: string; speech: string }[] = [
+  { code: "te", label: "తెలుగు", speech: "te-IN" },
+  { code: "en", label: "English", speech: "en-IN" },
+  { code: "hi", label: "हिन्दी", speech: "hi-IN" },
+];
+
+export function isLang(value: unknown): value is Lang {
+  return value === "te" || value === "en" || value === "hi";
+}
 export type MemberRole = "employer" | "seeker";
 export type JobShift = "day" | "night" | "rotating";
 export type JobStatus = "open" | "filled" | "closed";
@@ -62,7 +74,9 @@ export function getJobRole(id: string): JobRoleOption {
 
 export function getRoleLabel(id: string, lang: Lang): string {
   const role = getJobRole(id);
-  return lang === "te" ? role.nameTe : role.nameEn;
+  if (lang === "te") return role.nameTe;
+  if (lang === "hi") return ROLE_HI[role.id] ?? role.nameEn;
+  return role.nameEn;
 }
 
 export interface KarimnagarPlace {

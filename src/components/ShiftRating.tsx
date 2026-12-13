@@ -1,4 +1,5 @@
 import * as React from "react";
+import { tr } from "@/lib/i18n";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { useApp } from "@/lib/app-context";
@@ -42,12 +43,12 @@ export function ShiftRating({
     }
   };
 
-  if (myRating) return <p className="rounded-xl bg-accent p-2.5 text-center text-sm font-extrabold text-accent-foreground">{lang === "te" ? "మీ రేటింగ్" : "Your rating"}: {"★".repeat(myRating)}{"☆".repeat(5 - myRating)}</p>;
-  if (!canRate) return <p className="text-center text-xs font-bold text-muted-foreground">{lang === "te" ? "షిఫ్ట్ ముగిసిన తర్వాత ⭐ రేటింగ్ ఇవ్వవచ్చు" : "Rate each other after the shift ends"}</p>;
+  if (myRating) return <p className="rounded-xl bg-accent p-2.5 text-center text-sm font-extrabold text-accent-foreground">{tr(lang, "మీ రేటింగ్", "Your rating")}: {"★".repeat(myRating)}{"☆".repeat(5 - myRating)}</p>;
+  if (!canRate) return <p className="text-center text-xs font-bold text-muted-foreground">{tr(lang, "షిఫ్ట్ ముగిసిన తర్వాత ⭐ రేటింగ్ ఇవ్వవచ్చు", "Rate each other after the shift ends")}</p>;
   return (
     <div className="rounded-xl bg-accent p-2 text-center">
-      <p className="text-xs font-extrabold text-accent-foreground">{lang === "te" ? "ఒక్క ట్యాప్‌లో రేటింగ్" : "One-tap rating"}</p>
-      <div className="mt-1 grid grid-cols-5 gap-1" aria-label={lang === "te" ? "1 నుండి 5 నక్షత్రాలు" : "1 to 5 stars"}>
+      <p className="text-xs font-extrabold text-accent-foreground">{tr(lang, "ఒక్క ట్యాప్‌లో రేటింగ్", "One-tap rating")}</p>
+      <div className="mt-1 grid grid-cols-5 gap-1" aria-label={tr(lang, "1 నుండి 5 నక్షత్రాలు", "1 to 5 stars")}>
         {[1, 2, 3, 4, 5].map((rating) => <button key={rating} type="button" disabled={saving} onClick={() => void rate(rating)} aria-label={`${rating} stars`} className="min-h-11 rounded-lg text-2xl text-employer active:scale-95">★</button>)}
       </div>
     </div>

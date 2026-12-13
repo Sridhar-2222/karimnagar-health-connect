@@ -1,4 +1,12 @@
 import type { JobShift, JobStatus, Lang } from "./domain";
+import { HI } from "./i18n-hi";
+
+/** Pick the text for the current language. Hindi comes from HI by the English text; a missing one shows English. */
+export function tr(lang: Lang, te: string, en: string): string {
+  if (lang === "te") return te;
+  if (lang === "hi") return HI[en] ?? en;
+  return en;
+}
 
 export const COPY = {
   appName: { te: "భరోసే ఉద్యోగాలు · ఆరోగ్యం", en: "Bharose Jobs · Health" },
@@ -65,19 +73,19 @@ export const COPY = {
 } as const;
 
 export function t(key: keyof typeof COPY, lang: Lang): string {
-  return COPY[key][lang];
+  return tr(lang, COPY[key].te, COPY[key].en);
 }
 
 export function shiftLabel(shift: JobShift, lang: Lang): string {
-  if (shift === "day") return lang === "te" ? "☀️ పగలు షిఫ్ట్" : "☀️ Day shift";
-  if (shift === "night") return lang === "te" ? "🌙 రాత్రి షిఫ్ట్" : "🌙 Night shift";
-  return lang === "te" ? "🔄 రొటేటింగ్ షిఫ్ట్" : "🔄 Rotating shift";
+  if (shift === "day") return tr(lang, "☀️ పగలు షిఫ్ట్", "☀️ Day shift");
+  if (shift === "night") return tr(lang, "🌙 రాత్రి షిఫ్ట్", "🌙 Night shift");
+  return tr(lang, "🔄 రొటేటింగ్ షిఫ్ట్", "🔄 Rotating shift");
 }
 
 export function statusLabel(status: JobStatus, lang: Lang): string {
-  if (status === "open") return lang === "te" ? "తెరిచి ఉంది" : "Open";
-  if (status === "filled") return lang === "te" ? "నిండింది" : "Filled";
-  return lang === "te" ? "మూసివేయబడింది" : "Closed";
+  if (status === "open") return tr(lang, "తెరిచి ఉంది", "Open");
+  if (status === "filled") return tr(lang, "నిండింది", "Filled");
+  return tr(lang, "మూసివేయబడింది", "Closed");
 }
 
 export const PAGE_AUDIO_HELP: Record<string, { te: string; en: string }> = {

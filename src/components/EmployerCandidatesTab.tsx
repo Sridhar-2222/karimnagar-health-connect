@@ -6,7 +6,7 @@ import { VoiceInput } from "./VoiceInput";
 import { ContactButtons } from "./ContactButtons";
 import { useApp } from "@/lib/app-context";
 import { JOB_ROLES, getJobRole, getRoleLabel, type ApplicationStatus, type AvailableCandidate } from "@/lib/domain";
-import { t } from "@/lib/i18n";
+import { t, tr } from "@/lib/i18n";
 import { searchAvailableSeekers, sendCandidateInterest, updateApplicationStatus } from "@/lib/bharosearch.functions";
 import { DEMO_CANDIDATES, DEMO_JOBS } from "@/lib/demo-data";
 
@@ -46,7 +46,7 @@ export function EmployerCandidatesTab({ onGoPostJob }: { onGoPostJob: () => void
       setCandidates(result.candidates);
     } catch (error) {
       console.error(error);
-      toast.error(lang === "te" ? "అభ్యర్థులు లోడ్ కాలేదు" : "Could not load candidates.");
+      toast.error(tr(lang, "అభ్యర్థులు లోడ్ కాలేదు", "Could not load candidates."));
     } finally {
       setLoading(false);
     }
@@ -72,14 +72,14 @@ export function EmployerCandidatesTab({ onGoPostJob }: { onGoPostJob: () => void
     }
     if (demoMode) {
       patchCandidate(candidate.id, "interested");
-      toast.success(lang === "te" ? "🙋 డెమో Interested పంపబడింది" : "🙋 Demo Interested sent");
+      toast.success(tr(lang, "🙋 డెమో Interested పంపబడింది", "🙋 Demo Interested sent"));
       return;
     }
     setSendingId(candidate.id);
     try {
       const result = await interestFn({ data: { deviceKey, jobId: selectedJobId, seekerId: candidate.id } });
       patchCandidate(candidate.id, result.status);
-      toast.success(result.status === "applied" ? (lang === "te" ? "ఇప్పటికే దరఖాస్తు ఉంది — My Jobsలో షార్ట్‌లిస్ట్ చేయండి" : "Already applied — shortlist from My Jobs") : (lang === "te" ? "🙋 Interested పంపబడింది" : "🙋 Interested sent"));
+      toast.success(result.status === "applied" ? (tr(lang, "ఇప్పటికే దరఖాస్తు ఉంది — My Jobsలో షార్ట్‌లిస్ట్ చేయండి", "Already applied — shortlist from My Jobs")) : (tr(lang, "🙋 Interested పంపబడింది", "🙋 Interested sent")));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not send Interested.");
     } finally {
@@ -108,7 +108,7 @@ export function EmployerCandidatesTab({ onGoPostJob }: { onGoPostJob: () => void
     <div className="space-y-4">
       {openJobs.length === 0 && !loading && (
         <div className="tile-employer flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4">
-          <div className="flex items-start gap-2.5"><Lock className="mt-0.5 size-5 shrink-0 text-employer" /><p className="text-sm font-extrabold text-foreground">{lang === "te" ? "అభ్యర్థికి Interested పంపడానికి ఒక ఓపెన్ ఉద్యోగం పోస్ట్ చేయండి." : "Post an open job before sending Interested to a candidate."}</p></div>
+          <div className="flex items-start gap-2.5"><Lock className="mt-0.5 size-5 shrink-0 text-employer" /><p className="text-sm font-extrabold text-foreground">{tr(lang, "అభ్యర్థికి Interested పంపడానికి ఒక ఓపెన్ ఉద్యోగం పోస్ట్ చేయండి.", "Post an open job before sending Interested to a candidate.")}</p></div>
           <button type="button" onClick={onGoPostJob} className="min-h-11 rounded-xl bg-employer px-4 text-sm font-extrabold text-employer-foreground">{t("postJobTab", lang)}</button>
         </div>
       )}
@@ -118,17 +118,17 @@ export function EmployerCandidatesTab({ onGoPostJob }: { onGoPostJob: () => void
           <option value="all">{t("allRoles", lang)}</option>
           {JOB_ROLES.map((role) => <option key={role.id} value={role.id}>{role.icon} {lang === "te" ? role.nameTe : role.nameEn}</option>)}
         </select>
-        <VoiceInput value={place} onChange={setPlace} placeholder={lang === "te" ? "ఊరు వెతకండి..." : "Filter by place..."} />
+        <VoiceInput value={place} onChange={setPlace} placeholder={tr(lang, "ఊరు వెతకండి...", "Filter by place...")} />
         {openJobs.length > 0 && (
-          <select aria-label={lang === "te" ? "ఏ ఉద్యోగం కోసం Interested" : "Job for Interested request"} value={selectedJobId} onChange={(event) => setSelectedJobId(event.target.value)} className="tap-target w-full rounded-xl border-2 border-input bg-card px-3 text-sm font-bold text-foreground sm:col-span-2">
+          <select aria-label={tr(lang, "ఏ ఉద్యోగం కోసం Interested", "Job for Interested request")} value={selectedJobId} onChange={(event) => setSelectedJobId(event.target.value)} className="tap-target w-full rounded-xl border-2 border-input bg-card px-3 text-sm font-bold text-foreground sm:col-span-2">
             {openJobs.map((job) => <option key={job.id} value={job.id}>{job.label}</option>)}
           </select>
         )}
-        <p className="flex items-center gap-2 text-xs font-bold text-muted-foreground sm:col-span-2"><Lock className="size-4 text-primary" />{lang === "te" ? "అభ్యర్థి Accept చేసే వరకు పేరు మరియు ఫోన్ దాగి ఉంటాయి" : "Name and phone stay hidden until the candidate Accepts"}</p>
+        <p className="flex items-center gap-2 text-xs font-bold text-muted-foreground sm:col-span-2"><Lock className="size-4 text-primary" />{tr(lang, "అభ్యర్థి Accept చేసే వరకు పేరు మరియు ఫోన్ దాగి ఉంటాయి", "Name and phone stay hidden until the candidate Accepts")}</p>
       </div>
 
-      {loading ? <p className="py-8 text-center font-bold text-muted-foreground">{lang === "te" ? "వెతుకుతున్నాము..." : "Loading candidates..."}</p> : candidates.length === 0 ? (
-        <div className="surface-card rounded-3xl p-8 text-center"><p className="text-base font-extrabold text-foreground">{lang === "te" ? "సిద్ధంగా ఉన్న సిబ్బంది ఇంకా లేరు" : "No available candidates match right now"}</p></div>
+      {loading ? <p className="py-8 text-center font-bold text-muted-foreground">{tr(lang, "వెతుకుతున్నాము...", "Loading candidates...")}</p> : candidates.length === 0 ? (
+        <div className="surface-card rounded-3xl p-8 text-center"><p className="text-base font-extrabold text-foreground">{tr(lang, "సిద్ధంగా ఉన్న సిబ్బంది ఇంకా లేరు", "No available candidates match right now")}</p></div>
       ) : (
         <div className="space-y-3">
           {candidates.map((candidate) => (
@@ -139,20 +139,20 @@ export function EmployerCandidatesTab({ onGoPostJob }: { onGoPostJob: () => void
               </div>
               <div className="flex flex-wrap gap-3 text-sm font-bold text-muted-foreground">
                 <span className="flex items-center gap-1"><MapPin className="size-4 text-primary" />{candidate.place}</span>
-                <span>{candidate.experienceYears} {lang === "te" ? "సం॥ అనుభవం" : "yrs exp"}</span>
+                <span>{candidate.experienceYears} {tr(lang, "సం॥ అనుభవం", "yrs exp")}</span>
                 {candidate.qualification && <span>🎓 {candidate.qualification}</span>}
                 {candidate.expectedSalary != null && <span>₹{candidate.expectedSalary.toLocaleString("en-IN")}/mo</span>}
                 {candidate.availableFrom && <span>📅 {candidate.availableFrom}</span>}
                 {Boolean(candidate.ratingCount) && <span>⭐ {candidate.ratingAvg} ({candidate.ratingCount})</span>}
               </div>
               {candidate.phone && candidate.name ? <ContactButtons phone={candidate.phone} whatsappText={`Namaste ${candidate.name}, regarding your accepted Interested request on Bharose Jobs · Health.`} /> : candidate.applicationStatus === "interested" ? (
-                <p className="rounded-xl bg-employer-soft p-3 text-center text-sm font-extrabold text-employer">🙋 {lang === "te" ? "Interested పంపారు — Accept కోసం వేచి ఉండండి" : "Interested sent — waiting for Accept"}</p>
+                <p className="rounded-xl bg-employer-soft p-3 text-center text-sm font-extrabold text-employer">🙋 {tr(lang, "Interested పంపారు — Accept కోసం వేచి ఉండండి", "Interested sent — waiting for Accept")}</p>
               ) : candidate.applicationStatus === "applied" ? (
-                <p className="rounded-xl bg-seeker-soft p-3 text-center text-sm font-extrabold text-seeker">{lang === "te" ? "ఇప్పటికే దరఖాస్తు ఉంది — My Jobsలో షార్ట్‌లిస్ట్ చేయండి" : "Already applied — shortlist from My Jobs"}</p>
+                <p className="rounded-xl bg-seeker-soft p-3 text-center text-sm font-extrabold text-seeker">{tr(lang, "ఇప్పటికే దరఖాస్తు ఉంది — My Jobsలో షార్ట్‌లిస్ట్ చేయండి", "Already applied — shortlist from My Jobs")}</p>
               ) : (
-                <button type="button" disabled={sendingId === candidate.id || openJobs.length === 0} onClick={() => void handleInterested(candidate)} className="tap-target w-full rounded-2xl bg-employer px-4 text-lg font-extrabold text-employer-foreground disabled:opacity-60">🙋 {lang === "te" ? "Interested పంపండి" : "Send Interested"}</button>
+                <button type="button" disabled={sendingId === candidate.id || openJobs.length === 0} onClick={() => void handleInterested(candidate)} className="tap-target w-full rounded-2xl bg-employer px-4 text-lg font-extrabold text-employer-foreground disabled:opacity-60">🙋 {tr(lang, "Interested పంపండి", "Send Interested")}</button>
               )}
-              {candidate.applicationStatus && candidate.applicationStatus !== "declined" && <button type="button" onClick={() => void handleDecline(candidate)} className="min-h-10 w-full text-xs font-bold text-muted-foreground underline">{lang === "te" ? "తిరస్కరించండి" : "Decline"}</button>}
+              {candidate.applicationStatus && candidate.applicationStatus !== "declined" && <button type="button" onClick={() => void handleDecline(candidate)} className="min-h-10 w-full text-xs font-bold text-muted-foreground underline">{tr(lang, "తిరస్కరించండి", "Decline")}</button>}
             </article>
           ))}
         </div>

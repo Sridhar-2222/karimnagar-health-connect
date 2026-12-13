@@ -8,7 +8,7 @@ import { VoiceInput } from "@/components/VoiceInput";
 import { PlacePicker } from "@/components/PlacePicker";
 import { useApp } from "@/lib/app-context";
 import { JOB_ROLES, type EmployerType, type MemberRole } from "@/lib/domain";
-import { t } from "@/lib/i18n";
+import { t, tr } from "@/lib/i18n";
 import { registerMember } from "@/lib/bharosearch.functions";
 import { checkWhatsAppLogin, createWhatsAppLogin } from "@/lib/whatsapp-login.functions";
 import { isProfileComplete } from "@/lib/domain";
@@ -102,7 +102,7 @@ function JoinPage() {
       if (new Date(challenge.expiresAt).getTime() <= Date.now()) {
         setChallenge(null);
         setWaitingForWhatsApp(false);
-        toast.info(lang === "te" ? "కోడ్ గడువు ముగిసింది. కొత్త కోడ్ తీసుకోండి." : "Code expired. Get a new code.");
+        toast.info(tr(lang, "కోడ్ గడువు ముగిసింది. కొత్త కోడ్ తీసుకోండి.", "Code expired. Get a new code."));
         return;
       }
       checking = true;
@@ -114,7 +114,7 @@ function JoinPage() {
           setRealMember(result.member);
           setChallenge(null);
           setWaitingForWhatsApp(false);
-          toast.success(lang === "te" ? "✓ వాట్సాప్ ద్వారా లాగిన్ అయింది" : "✓ Logged in with WhatsApp");
+          toast.success(tr(lang, "✓ వాట్సాప్ ద్వారా లాగిన్ అయింది", "✓ Logged in with WhatsApp"));
           if (result.member.waCode && isProfileComplete(result.member)) await navigate({ to: "/welcome" });
           return;
         }
@@ -124,7 +124,7 @@ function JoinPage() {
           stopped = true;
           setChallenge(null);
           setWaitingForWhatsApp(false);
-          toast.error(lang === "te" ? "ఈ కోడ్ పనిచేయలేదు. కొత్త కోడ్ తీసుకోండి." : "This code did not work. Get a new code.");
+          toast.error(tr(lang, "ఈ కోడ్ పనిచేయలేదు. కొత్త కోడ్ తీసుకోండి.", "This code did not work. Get a new code."));
         }
       } catch (error) {
         if (!stopped) console.error("WhatsApp login polling failed", error);
@@ -153,28 +153,28 @@ function JoinPage() {
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (demoMode) {
-      toast.info(lang === "te" ? "నిజంగా చేరడానికి DEMO ఆఫ్ చేయండి" : "Turn DEMO off to save your real profile.");
+      toast.info(tr(lang, "నిజంగా చేరడానికి DEMO ఆఫ్ చేయండి", "Turn DEMO off to save your real profile."));
       return;
     }
     if (!verified) {
-      toast.error(lang === "te" ? "ముందుగా వాట్సాప్ లాగిన్ పూర్తి చేయండి" : "Complete WhatsApp login first.");
+      toast.error(tr(lang, "ముందుగా వాట్సాప్ లాగిన్ పూర్తి చేయండి", "Complete WhatsApp login first."));
       return;
     }
     if (!name.trim()) {
-      toast.error(lang === "te" ? "దయచేసి పేరు నమోదు చేయండి" : "Please enter a name.");
+      toast.error(tr(lang, "దయచేసి పేరు నమోదు చేయండి", "Please enter a name."));
       return;
     }
     if (!place.trim()) {
-      toast.error(lang === "te" ? "దయచేసి ఊరు / పట్టణం ఎంచుకోండి" : "Please enter your Karimnagar town or village.");
+      toast.error(tr(lang, "దయచేసి ఊరు / పట్టణం ఎంచుకోండి", "Please enter your Karimnagar town or village."));
       return;
     }
     if (role === "seeker" && titles.length === 0) {
-      toast.error(lang === "te" ? "కనీసం ఒక ఉద్యోగం రకం ఎంచుకోండి" : "Please pick at least one job title.");
+      toast.error(tr(lang, "కనీసం ఒక ఉద్యోగం రకం ఎంచుకోండి", "Please pick at least one job title."));
       return;
     }
     const parsedSalary = expectedSalary.trim() ? Number(expectedSalary) : null;
     if (parsedSalary !== null && (Number.isNaN(parsedSalary) || parsedSalary < 0)) {
-      toast.error(lang === "te" ? "సరైన జీతం నమోదు చేయండి" : "Enter a valid expected salary.");
+      toast.error(tr(lang, "సరైన జీతం నమోదు చేయండి", "Enter a valid expected salary."));
       return;
     }
 
@@ -246,16 +246,14 @@ function JoinPage() {
         <div className="space-y-1">
           <h1 className="text-2xl font-extrabold text-foreground">
             {verified
-              ? lang === "te"
-                ? "మీ వివరాలు పూర్తి చేయండి"
-                : "Complete your profile"
+              ? tr(lang, "మీ వివరాలు పూర్తి చేయండి", "Complete your profile")
               : role === "employer"
                 ? t("joinTitleEmployer", lang)
                 : t("joinTitleSeeker", lang)}
           </h1>
           <p className="flex items-center gap-1.5 text-sm font-semibold text-primary">
             <ShieldCheck className="size-5" />
-            {lang === "te" ? "పాస్‌వర్డ్ లేదు · ఫోన్ నంబర్ టైప్ చేయాల్సిన అవసరం లేదు" : "No password · never type your phone number"}
+            {tr(lang, "పాస్‌వర్డ్ లేదు · ఫోన్ నంబర్ టైప్ చేయాల్సిన అవసరం లేదు", "No password · never type your phone number")}
           </p>
         </div>
 
@@ -263,19 +261,15 @@ function JoinPage() {
           <section className="surface-card space-y-5 rounded-3xl p-5 text-center">
             <p className="text-base font-bold text-foreground">
               {realMember && !realMember.whatsappVerified
-                ? lang === "te"
-                  ? "ఖాతా కొనసాగించడానికి మళ్ళీ వాట్సాప్‌తో ధృవీకరించండి"
-                  : "Re-verify with WhatsApp to keep using your existing account"
-                : lang === "te"
-                  ? "వాట్సాప్‌లో ఇదిగో బాట్‌కు ఈ సందేశం పంపండి"
-                  : "Send this ready-made message to our WhatsApp bot"}
+                ? tr(lang, "ఖాతా కొనసాగించడానికి మళ్ళీ వాట్సాప్‌తో ధృవీకరించండి", "Re-verify with WhatsApp to keep using your existing account")
+                : tr(lang, "వాట్సాప్‌లో ఇదిగో బాట్‌కు ఈ సందేశం పంపండి", "Send this ready-made message to our WhatsApp bot")}
             </p>
             {challenge && (
               <div className="rounded-2xl border-2 border-dashed border-whatsapp bg-seeker-soft p-4">
                 <span className="block text-xs font-bold text-muted-foreground">JOBS LOGIN</span>
                 <strong className="mt-1 block break-all font-display text-3xl tracking-[0.18em] text-foreground">{challenge.code}</strong>
                 <span className="mt-1 block text-xs font-semibold text-muted-foreground">
-                  {lang === "te" ? "15 నిమిషాలు మాత్రమే చెల్లుతుంది" : "Valid for 15 minutes"}
+                  {tr(lang, "15 నిమిషాలు మాత్రమే చెల్లుతుంది", "Valid for 15 minutes")}
                 </span>
               </div>
             )}
@@ -298,24 +292,20 @@ function JoinPage() {
                 className="tap-target flex w-full items-center justify-center gap-2 rounded-2xl bg-whatsapp px-5 text-xl font-extrabold text-whatsapp-foreground disabled:opacity-60"
               >
                 <RefreshCw className={creatingLogin ? "size-6 animate-spin" : "size-6"} />
-                {creatingLogin ? "..." : lang === "te" ? "కొత్త లాగిన్ కోడ్ పొందండి" : "Get a new login code"}
+                {creatingLogin ? "..." : tr(lang, "కొత్త లాగిన్ కోడ్ పొందండి", "Get a new login code")}
               </button>
             )}
             <p className="text-sm font-bold text-muted-foreground">
               {waitingForWhatsApp
-                ? lang === "te"
-                  ? "Send నొక్కి ఇక్కడికి తిరిగి రండి — మేము ప్రతి 3 సెకన్లకు చూస్తాము…"
-                  : "Tap Send, then come back — checking every 3 seconds…"
-                : lang === "te"
-                  ? "వాట్సాప్ తెరుచుకుంటుంది, Send నొక్కి ఇక్కడికి తిరిగి రండి"
-                  : "WhatsApp opens with the message ready. Tap Send and return here."}
+                ? tr(lang, "Send నొక్కి ఇక్కడికి తిరిగి రండి — మేము ప్రతి 3 సెకన్లకు చూస్తాము…", "Tap Send, then come back — checking every 3 seconds…")
+                : tr(lang, "వాట్సాప్ తెరుచుకుంటుంది, Send నొక్కి ఇక్కడికి తిరిగి రండి", "WhatsApp opens with the message ready. Tap Send and return here.")}
             </p>
           </section>
         ) : (
           <>
             <div className="flex items-center gap-2 rounded-2xl border border-seeker-border bg-seeker-soft p-3 font-extrabold text-seeker">
               <CheckCircle2 className="size-6" />
-              {lang === "te" ? "WhatsApp ద్వారా లాగిన్ అయింది" : "Logged in with WhatsApp"}
+              {tr(lang, "WhatsApp ద్వారా లాగిన్ అయింది", "Logged in with WhatsApp")}
             </div>
             <form onSubmit={handleSubmit} className="surface-card space-y-5 rounded-3xl p-5">
               <div className="space-y-2">
@@ -327,7 +317,7 @@ function JoinPage() {
 
               {role === "employer" && (
                 <div className="space-y-2">
-                  <span className="block text-base font-extrabold text-foreground">{lang === "te" ? "సంస్థ రకం" : "Organisation type"} *</span>
+                  <span className="block text-base font-extrabold text-foreground">{tr(lang, "సంస్థ రకం", "Organisation type")} *</span>
                   <div className="grid grid-cols-3 gap-2">
                     {(["hospital", "clinic", "pharmacy"] as const).map((type) => (
                       <button
@@ -405,7 +395,7 @@ function JoinPage() {
                 </>
               )}
               <button type="submit" disabled={submitting} className={`tap-target w-full rounded-2xl px-6 text-xl font-extrabold disabled:opacity-60 ${role === "employer" ? "bg-employer text-employer-foreground" : "bg-seeker text-seeker-foreground"}`}>
-                {submitting ? (lang === "te" ? "సేవ్ అవుతోంది..." : "Saving...") : t("joinSubmit", lang)}
+                {submitting ? (tr(lang, "సేవ్ అవుతోంది...", "Saving...")) : t("joinSubmit", lang)}
               </button>
             </form>
           </>

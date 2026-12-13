@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
+import { tr } from "@/lib/i18n";
 import type { Lang } from "@/lib/domain";
-import { HEALTH_CIRCLES } from "@/lib/health-circles";
+import { HEALTH_CIRCLES, circleLabel } from "@/lib/health-circles";
 import { BRAND } from "@/lib/sectors";
 
 // Owner-finalized Health screen (13 Dec 2026): teal banner, 15 pale-mint emoji circles in three
@@ -16,10 +17,10 @@ export function HealthCircles({ lang }: { lang: Lang }) {
     >
       <div className="rounded-2xl bg-gradient-to-b from-[#3f8f85] to-[#08685E] px-4 py-5 text-center text-white">
         <h2 id="health-circles-title" className="font-display text-3xl font-extrabold">
-          {lang === "te" ? BRAND.te : BRAND.en}
+          {lang === "te" ? BRAND.te : lang === "hi" ? BRAND.hi : BRAND.en}
         </h2>
         <p className="mt-1 text-lg font-semibold">
-          {lang === "te" ? "ఆరోగ్య ఉద్యోగాల కనెక్ట్" : "Health Job Connect"}
+          {tr(lang, "ఆరోగ్య ఉద్యోగాల కనెక్ట్", "Health Job Connect")}
         </p>
       </div>
 
@@ -37,7 +38,7 @@ export function HealthCircles({ lang }: { lang: Lang }) {
               >
                 {circle.emoji}
               </span>
-              <span className={LABEL}>{lang === "te" ? circle.te : circle.en}</span>
+              <span className={LABEL}>{circleLabel(circle, lang)}</span>
             </Link>
           </li>
         ))}
@@ -51,7 +52,7 @@ export function HealthCircles({ lang }: { lang: Lang }) {
           <span className="text-[clamp(2rem,10vw,2.75rem)]" aria-hidden="true">
             🔍
           </span>
-          <span className={LABEL}>{lang === "te" ? "ఉద్యోగాలు వెతకండి" : "Find Jobs"}</span>
+          <span className={LABEL}>{tr(lang, "ఉద్యోగాలు వెతకండి", "Find Jobs")}</span>
         </Link>
         <Link
           to="/urgent"
@@ -60,7 +61,7 @@ export function HealthCircles({ lang }: { lang: Lang }) {
           <span className="text-[clamp(2rem,10vw,2.75rem)]" aria-hidden="true">
             ⚡
           </span>
-          <span className={LABEL}>{lang === "te" ? "అర్జెంట్ షిఫ్టులు" : "Urgent Shifts"}</span>
+          <span className={LABEL}>{tr(lang, "అర్జెంట్ షిఫ్టులు", "Urgent Shifts")}</span>
         </Link>
       </div>
     </section>

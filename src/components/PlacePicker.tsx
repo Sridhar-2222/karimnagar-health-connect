@@ -1,4 +1,5 @@
 import { KARIMNAGAR_PLACES } from "@/lib/domain";
+import { tr } from "@/lib/i18n";
 import { useApp } from "@/lib/app-context";
 import { VoiceInput } from "./VoiceInput";
 
@@ -22,7 +23,7 @@ export function PlacePicker({ id, value, onChange, placeholder, required }: Plac
         onChange={onChange}
         {...(required !== undefined ? { required } : {})}
         placeholder={
-          placeholder ?? (lang === "te" ? "ఉదా: కరీంనగర్, హుజూరాబాద్, జమ్మికుంట" : "e.g. Karimnagar Town, Huzurabad")
+          placeholder ?? (tr(lang, "ఉదా: కరీంనగర్, హుజూరాబాద్, జమ్మికుంట", "e.g. Karimnagar Town, Huzurabad"))
         }
       />
       <div className="flex flex-wrap gap-2">

@@ -10,7 +10,7 @@ import { EmployerPostJobForm } from "@/components/EmployerPostJobForm";
 import { EmployerCandidatesTab } from "@/components/EmployerCandidatesTab";
 import { useApp } from "@/lib/app-context";
 import { getJobRole, getRoleLabel, isProfileComplete, type ApplicantRow, type ApplicationStatus, type JobListing, type JobStatus } from "@/lib/domain";
-import { shiftLabel, statusLabel, t } from "@/lib/i18n";
+import { shiftLabel, statusLabel, t, tr } from "@/lib/i18n";
 import { getEmployerDashboard, updateApplicationStatus, updateJobStatus } from "@/lib/bharosearch.functions";
 import { DEMO_APPLICANTS, DEMO_JOBS } from "@/lib/demo-data";
 
@@ -66,7 +66,7 @@ function EmployerPage() {
       setApplicantsByJob(result.applicantsByJob);
     } catch (error) {
       console.error(error);
-      toast.error(lang === "te" ? "వివరాలు లోడ్ కాలేదు" : "Could not load employer dashboard.");
+      toast.error(tr(lang, "వివరాలు లోడ్ కాలేదు", "Could not load employer dashboard."));
     } finally {
       setLoading(false);
     }
@@ -96,21 +96,21 @@ function EmployerPage() {
     try {
       await applicationFn({ data: { deviceKey, applicationId: applicant.applicationId, action } });
       await loadDashboard();
-      toast.success(action === "shortlist" ? (lang === "te" ? "✓ మ్యాచ్ — ఇరువురికీ కాంటాక్ట్ తెరిచింది" : "✓ Matched — contact unlocked for both sides") : (lang === "te" ? "తిరస్కరించబడింది" : "Declined"));
+      toast.success(action === "shortlist" ? (tr(lang, "✓ మ్యాచ్ — ఇరువురికీ కాంటాక్ట్ తెరిచింది", "✓ Matched — contact unlocked for both sides")) : (tr(lang, "తిరస్కరించబడింది", "Declined")));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not update applicant.");
     }
   };
 
   if (loadingSession && !member) {
-    return <><AppHeader pageKey="employer" /><main className="mx-auto max-w-2xl px-4 py-12 text-center font-bold text-muted-foreground">{lang === "te" ? "లోడ్ అవుతోంది..." : "Loading..."}</main></>;
+    return <><AppHeader pageKey="employer" /><main className="mx-auto max-w-2xl px-4 py-12 text-center font-bold text-muted-foreground">{tr(lang, "లోడ్ అవుతోంది...", "Loading...")}</main></>;
   }
 
   if (!member || member.role !== "employer" || !isProfileComplete(member)) {
     return (
       <><AppHeader pageKey="employer" /><main className="mx-auto max-w-xl space-y-4 px-4 py-12 text-center">
         <p className="text-4xl">🏥</p><h1 className="text-2xl font-extrabold text-foreground">{t("joinTitleEmployer", lang)}</h1>
-        <p className="text-sm font-medium text-muted-foreground">{lang === "te" ? "ఉద్యోగాలు పోస్ట్ చేయడానికి వాట్సాప్ బాట్ ద్వారా లాగిన్ చేయండి. ఫోన్ నంబర్ టైప్ చేయాల్సిన అవసరం లేదు." : "Log in through the WhatsApp bot to post jobs. Never type your phone number."}</p>
+        <p className="text-sm font-medium text-muted-foreground">{tr(lang, "ఉద్యోగాలు పోస్ట్ చేయడానికి వాట్సాప్ బాట్ ద్వారా లాగిన్ చేయండి. ఫోన్ నంబర్ టైప్ చేయాల్సిన అవసరం లేదు.", "Log in through the WhatsApp bot to post jobs. Never type your phone number.")}</p>
         <Link to="/join" search={{ role: "employer" }} className="tap-target inline-flex items-center justify-center rounded-2xl bg-employer px-8 text-lg font-extrabold text-employer-foreground">📲 {t("joinSubmit", lang)}</Link>
       </main></>
     );
@@ -136,8 +136,8 @@ function EmployerPage() {
 
         {tab === "jobs" && (
           <div className="space-y-4">
-            {loading ? <p className="py-8 text-center font-bold text-muted-foreground">{lang === "te" ? "లోడ్ అవుతోంది..." : "Loading your jobs..."}</p> : jobs.length === 0 ? (
-              <div className="surface-card space-y-3 rounded-3xl p-8 text-center"><p className="text-lg font-extrabold text-foreground">{lang === "te" ? "మీరు ఇంకా ఏ ఉద్యోగం పోస్ట్ చేయలేదు" : "No jobs posted yet"}</p><button type="button" onClick={() => setTab("post")} className="tap-target inline-flex items-center justify-center rounded-2xl bg-employer px-6 text-lg font-extrabold text-employer-foreground">➕ {t("postJobTab", lang)}</button></div>
+            {loading ? <p className="py-8 text-center font-bold text-muted-foreground">{tr(lang, "లోడ్ అవుతోంది...", "Loading your jobs...")}</p> : jobs.length === 0 ? (
+              <div className="surface-card space-y-3 rounded-3xl p-8 text-center"><p className="text-lg font-extrabold text-foreground">{tr(lang, "మీరు ఇంకా ఏ ఉద్యోగం పోస్ట్ చేయలేదు", "No jobs posted yet")}</p><button type="button" onClick={() => setTab("post")} className="tap-target inline-flex items-center justify-center rounded-2xl bg-employer px-6 text-lg font-extrabold text-employer-foreground">➕ {t("postJobTab", lang)}</button></div>
             ) : jobs.map((job) => {
               const role = getJobRole(job.roleId);
               const applicants = applicantsByJob[job.id] ?? [];
@@ -152,7 +152,7 @@ function EmployerPage() {
                   </div>
 
                   <div className="space-y-3 border-t border-border pt-4">
-                    <p className="flex items-center gap-2 text-sm font-extrabold text-foreground"><Users className="size-4 text-primary" /><span>{applicants.length} {lang === "te" ? "దరఖాస్తులు / అభ్యర్థులు" : "applications / candidates"}</span></p>
+                    <p className="flex items-center gap-2 text-sm font-extrabold text-foreground"><Users className="size-4 text-primary" /><span>{applicants.length} {tr(lang, "దరఖాస్తులు / అభ్యర్థులు", "applications / candidates")}</span></p>
                     {applicants.map((applicant) => (
                       <div key={applicant.applicationId} className="space-y-2.5 rounded-2xl border border-border bg-background p-4">
                         <div className="flex items-start justify-between gap-2">
@@ -162,22 +162,22 @@ function EmployerPage() {
                             {applicant.name && <p className="mt-1 text-xs font-extrabold text-muted-foreground">{applicant.candidateCode}</p>}
                           </div>
                           <span className={`rounded-lg px-2 py-1 text-xs font-extrabold ${applicant.status === "shortlisted" ? "bg-seeker-soft text-seeker" : "bg-card text-muted-foreground"}`}>
-                            {applicant.status === "applied" ? (lang === "te" ? "కొత్త దరఖాస్తు" : "Applied") : applicant.status === "interested" ? (lang === "te" ? "Interested పంపారు" : "Interested sent") : applicant.status === "shortlisted" ? (lang === "te" ? "మ్యాచ్" : "Matched") : (lang === "te" ? "తిరస్కరించారు" : "Declined")}
+                            {applicant.status === "applied" ? (tr(lang, "కొత్త దరఖాస్తు", "Applied")) : applicant.status === "interested" ? (tr(lang, "Interested పంపారు", "Interested sent")) : applicant.status === "shortlisted" ? (tr(lang, "మ్యాచ్", "Matched")) : (tr(lang, "తిరస్కరించారు", "Declined"))}
                           </span>
                         </div>
                         <div className="flex flex-wrap gap-3 text-xs font-bold text-muted-foreground">
                           <span className="flex items-center gap-1"><MapPin className="size-3.5 text-primary" />{applicant.place}</span>
-                          <span>{applicant.experienceYears} {lang === "te" ? "సం॥ అనుభవం" : "yrs exp"}</span>
+                          <span>{applicant.experienceYears} {tr(lang, "సం॥ అనుభవం", "yrs exp")}</span>
                           {applicant.qualification && <span>🎓 {applicant.qualification}</span>}
                           {applicant.expectedSalary != null && <span>₹{applicant.expectedSalary.toLocaleString("en-IN")}/mo</span>}
                           {applicant.availableFrom && <span>📅 {applicant.availableFrom}</span>}
                           {Boolean(applicant.ratingCount) && <span>⭐ {applicant.ratingAvg} ({applicant.ratingCount})</span>}
                         </div>
-                        {applicant.status === "applied" && <button type="button" onClick={() => void handleApplicationAction(applicant, "shortlist")} className="tap-target w-full rounded-2xl bg-seeker px-4 text-lg font-extrabold text-seeker-foreground">✅ {lang === "te" ? "షార్ట్‌లిస్ట్ / కాల్" : "Shortlist / call"}</button>}
-                        {applicant.status === "interested" && <p className="rounded-xl bg-employer-soft p-3 text-center text-sm font-bold text-employer">🙋 {lang === "te" ? "అభ్యర్థి Accept చేసిన తర్వాత కాంటాక్ట్ తెరుచుకుంటుంది" : "Contact unlocks when the candidate taps Accept"}</p>}
+                        {applicant.status === "applied" && <button type="button" onClick={() => void handleApplicationAction(applicant, "shortlist")} className="tap-target w-full rounded-2xl bg-seeker px-4 text-lg font-extrabold text-seeker-foreground">✅ {tr(lang, "షార్ట్‌లిస్ట్ / కాల్", "Shortlist / call")}</button>}
+                        {applicant.status === "interested" && <p className="rounded-xl bg-employer-soft p-3 text-center text-sm font-bold text-employer">🙋 {tr(lang, "అభ్యర్థి Accept చేసిన తర్వాత కాంటాక్ట్ తెరుచుకుంటుంది", "Contact unlocks when the candidate taps Accept")}</p>}
                         {applicant.phone && applicant.name && <ContactButtons phone={applicant.phone} whatsappText={`Namaste ${applicant.name}, this is ${member.name} regarding ${job.jobCode} on Bharose Jobs · Health.`} />}
                         {applicant.status === "shortlisted" && <ChatPanel sourceType="application" sourceId={applicant.applicationId} />}
-                        {applicant.status !== "declined" && <button type="button" onClick={() => void handleApplicationAction(applicant, "decline")} className="min-h-10 w-full text-xs font-bold text-muted-foreground underline">{lang === "te" ? "తిరస్కరించండి" : "Decline"}</button>}
+                        {applicant.status !== "declined" && <button type="button" onClick={() => void handleApplicationAction(applicant, "decline")} className="min-h-10 w-full text-xs font-bold text-muted-foreground underline">{tr(lang, "తిరస్కరించండి", "Decline")}</button>}
                       </div>
                     ))}
                   </div>

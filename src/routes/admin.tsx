@@ -8,7 +8,7 @@ import { AdminExtras } from "@/components/AdminExtras";
 import { VoiceInput } from "@/components/VoiceInput";
 import { useApp } from "@/lib/app-context";
 import { getJobRole, getRoleLabel, type AdminDashboardData } from "@/lib/domain";
-import { statusLabel } from "@/lib/i18n";
+import { statusLabel, tr } from "@/lib/i18n";
 import { getAdminDashboard } from "@/lib/bharosearch.functions";
 import { setWhatsAppProofOverride } from "@/lib/whatsapp-proof.functions";
 import { WhatsAppProofBadge } from "@/components/WhatsAppProofBadge";
@@ -42,7 +42,7 @@ function AdminPage() {
   const loadAdmin = async (e?: React.FormEvent) => {
     e?.preventDefault();
     if (!pin.trim()) {
-      toast.error(lang === "te" ? "అడ్మిన్ PIN నమోదు చేయండి" : "Enter the admin PIN.");
+      toast.error(tr(lang, "అడ్మిన్ PIN నమోదు చేయండి", "Enter the admin PIN."));
       return;
     }
     setLoading(true);
@@ -54,7 +54,7 @@ function AdminPage() {
         return;
       }
       if (!res.authorized || !res.data) {
-        toast.error(lang === "te" ? "తప్పు PIN" : "Incorrect admin PIN.");
+        toast.error(tr(lang, "తప్పు PIN", "Incorrect admin PIN."));
         return;
       }
       setDashboard(res.data);
@@ -70,7 +70,7 @@ function AdminPage() {
     try {
       await overrideFn({ data: { pin: pin.trim(), memberId, approved } });
       await loadAdmin();
-      toast.success(lang === "te" ? "రుజువు అనుమతి మార్చబడింది" : "Proof approval updated");
+      toast.success(tr(lang, "రుజువు అనుమతి మార్చబడింది", "Proof approval updated"));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not update proof approval.");
     } finally { setSavingProof(null); }
@@ -82,7 +82,7 @@ function AdminPage() {
       <main className="mx-auto max-w-4xl space-y-6 px-4 py-6">
         <div className="flex items-center justify-between gap-3">
           <h1 className="font-display text-2xl font-extrabold text-foreground">
-            {lang === "te" ? "🔐 అడ్మిన్ డాష్‌బోర్డ్" : "🔐 Admin Dashboard"}
+            {tr(lang, "🔐 అడ్మిన్ డాష్‌బోర్డ్", "🔐 Admin Dashboard")}
           </h1>
           {dashboard && (
             <button
@@ -91,7 +91,7 @@ function AdminPage() {
               className="flex min-h-11 items-center gap-1.5 rounded-xl border-2 border-border bg-card px-4 text-sm font-bold text-foreground"
             >
               <RefreshCw className="size-4" />
-              <span>{lang === "te" ? "రిఫ్రెష్" : "Refresh"}</span>
+              <span>{tr(lang, "రిఫ్రెష్", "Refresh")}</span>
             </button>
           )}
         </div>
@@ -101,13 +101,13 @@ function AdminPage() {
             <div className="flex items-center gap-2 text-primary">
               <Lock className="size-5" />
               <span className="text-base font-extrabold">
-                {lang === "te" ? "అడ్మిన్ PIN నమోదు చేయండి" : "Enter Admin PIN"}
+                {tr(lang, "అడ్మిన్ PIN నమోదు చేయండి", "Enter Admin PIN")}
               </span>
             </div>
             <VoiceInput
               value={pin}
               onChange={setPin}
-              placeholder={lang === "te" ? "అడ్మిన్ PIN" : "Admin PIN"}
+              placeholder={tr(lang, "అడ్మిన్ PIN", "Admin PIN")}
               ariaLabel="Admin PIN"
               required
             />
@@ -121,21 +121,21 @@ function AdminPage() {
               disabled={loading}
               className="tap-target w-full rounded-2xl bg-primary px-6 text-lg font-extrabold text-primary-foreground disabled:opacity-60"
             >
-              {loading ? "..." : lang === "te" ? "ఓపెన్ చేయండి" : "Unlock Admin"}
+              {loading ? "..." : tr(lang, "ఓపెన్ చేయండి", "Unlock Admin")}
             </button>
           </form>
         ) : (
           <>
             <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {[
-                [lang === "te" ? "మొత్తం సభ్యులు" : "Total Members", dashboard.counts.totalMembers],
-                [lang === "te" ? "ఆసుపత్రులు" : "Employers", dashboard.counts.employers],
-                [lang === "te" ? "ఉద్యోగార్థులు" : "Job Seekers", dashboard.counts.seekers],
-                [lang === "te" ? "సిద్ధంగా ఉన్నవారు" : "Available Seekers", dashboard.counts.availableSeekers],
-                [lang === "te" ? "ఓపెన్ ఉద్యోగాలు" : "Open Jobs", dashboard.counts.openJobs],
-                [lang === "te" ? "నిండిన/మూసినవి" : "Filled / Closed", dashboard.counts.closedJobs],
-                [lang === "te" ? "దరఖాస్తులు" : "Applications", dashboard.counts.applications],
-                [lang === "te" ? "పుష్ అలర్ట్‌లు" : "Push Alerts", dashboard.counts.pushSubscribers],
+                [tr(lang, "మొత్తం సభ్యులు", "Total Members"), dashboard.counts.totalMembers],
+                [tr(lang, "ఆసుపత్రులు", "Employers"), dashboard.counts.employers],
+                [tr(lang, "ఉద్యోగార్థులు", "Job Seekers"), dashboard.counts.seekers],
+                [tr(lang, "సిద్ధంగా ఉన్నవారు", "Available Seekers"), dashboard.counts.availableSeekers],
+                [tr(lang, "ఓపెన్ ఉద్యోగాలు", "Open Jobs"), dashboard.counts.openJobs],
+                [tr(lang, "నిండిన/మూసినవి", "Filled / Closed"), dashboard.counts.closedJobs],
+                [tr(lang, "దరఖాస్తులు", "Applications"), dashboard.counts.applications],
+                [tr(lang, "పుష్ అలర్ట్‌లు", "Push Alerts"), dashboard.counts.pushSubscribers],
               ].map(([label, value]) => (
                 <div key={String(label)} className="surface-card rounded-2xl p-4">
                   <p className="text-xs font-bold text-muted-foreground">{label}</p>
@@ -146,7 +146,7 @@ function AdminPage() {
 
             <section className="surface-card space-y-3 rounded-3xl p-5">
               <h2 className="text-lg font-extrabold text-foreground">
-                {lang === "te" ? "అన్ని ఉద్యోగాలు" : "All Jobs"} ({dashboard.jobs.length})
+                {tr(lang, "అన్ని ఉద్యోగాలు", "All Jobs")} ({dashboard.jobs.length})
               </h2>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[640px] text-left text-sm">
@@ -183,7 +183,7 @@ function AdminPage() {
 
             <section className="surface-card space-y-3 rounded-3xl p-5">
               <h2 className="text-lg font-extrabold text-foreground">
-                {lang === "te" ? "అన్ని సభ్యులు" : "All Members"} ({dashboard.members.length})
+                {tr(lang, "అన్ని సభ్యులు", "All Members")} ({dashboard.members.length})
               </h2>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[680px] text-left text-sm">
@@ -203,7 +203,7 @@ function AdminPage() {
                       <tr key={m.id}>
                         <td className="py-2.5 pr-3 font-display font-extrabold text-primary">{m.memberCode}</td>
                         <td className="py-2.5 pr-3">{m.role === "employer" ? "🏥 Employer" : "👩‍⚕️ Seeker"}</td>
-                        <td className="py-2.5 pr-3">{m.role === "seeker" && m.waCode ? <div className="space-y-2"><WhatsAppProofBadge member={m} lang={lang} /><p className="text-xs text-muted-foreground">{m.waProofStatus}{m.waProofOverride ? " · Admin approved" : ""}</p>{m.waProofStatus !== "verified" && <Button variant="outline" disabled={savingProof === m.id} onClick={() => void overrideProof(m.id, !m.waProofOverride)} className="min-h-12 whitespace-normal">{m.waProofOverride ? (lang === "te" ? "అనుమతి తీసివేయండి" : "Remove override") : (lang === "te" ? "అప్లై చేయడానికి అనుమతించండి" : "Allow Apply / Accept")}</Button>}</div> : "—"}</td>
+                        <td className="py-2.5 pr-3">{m.role === "seeker" && m.waCode ? <div className="space-y-2"><WhatsAppProofBadge member={m} lang={lang} /><p className="text-xs text-muted-foreground">{m.waProofStatus}{m.waProofOverride ? " · Admin approved" : ""}</p>{m.waProofStatus !== "verified" && <Button variant="outline" disabled={savingProof === m.id} onClick={() => void overrideProof(m.id, !m.waProofOverride)} className="min-h-12 whitespace-normal">{m.waProofOverride ? (tr(lang, "అనుమతి తీసివేయండి", "Remove override")) : (tr(lang, "అప్లై చేయడానికి అనుమతించండి", "Allow Apply / Accept"))}</Button>}</div> : "—"}</td>
                         <td className="py-2.5 pr-3 font-bold">{m.name}</td>
                         <td className="py-2.5 pr-3">{m.phone}</td>
                         <td className="py-2.5 pr-3">{m.place}</td>
