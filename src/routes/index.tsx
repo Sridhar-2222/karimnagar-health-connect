@@ -1,22 +1,23 @@
 import * as React from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, ChevronDown, ChevronUp } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { AppHeader } from "@/components/AppHeader";
 import { Button } from "@/components/ui/button";
 import { WhatsAppProofBadge } from "@/components/WhatsAppProofBadge";
 import { useApp } from "@/lib/app-context";
-import { JOB_ROLES, isProfileComplete } from "@/lib/domain";
+import { isProfileComplete } from "@/lib/domain";
+import { HealthCircles } from "@/components/HealthCircles";
 import { t } from "@/lib/i18n";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "BharoSearch Health Jobs — Karimnagar Healthcare Jobs" },
+      { title: "Bharose Jobs · Health — Karimnagar Healthcare Jobs" },
       {
         name: "description",
         content: "Karimnagar district healthcare job board for nurses, pharmacists, OT assistants, doctors, clinics and pharmacies.",
       },
-      { property: "og:title", content: "BharoSearch Health Jobs — Karimnagar" },
+      { property: "og:title", content: "Bharose Jobs · Health — Karimnagar" },
       {
         property: "og:description",
         content: "Karimnagar district healthcare job board for hospitals, clinics, pharmacies and staff.",
@@ -30,10 +31,6 @@ export const Route = createFileRoute("/")({
 
 function HomePage() {
   const { lang, member } = useApp();
-  const [showAllRoles, setShowAllRoles] = React.useState(false);
-
-  const featuredRoles = JOB_ROLES.filter((r) => r.featured);
-  const displayedRoles = showAllRoles ? JOB_ROLES : featuredRoles;
 
   const seekerTarget = member?.role === "seeker" && isProfileComplete(member) ? "/jobs" : "/join";
   const employerTarget = member?.role === "employer" && isProfileComplete(member) ? "/employer" : "/join";
@@ -139,35 +136,7 @@ function HomePage() {
           </section>
         )}
 
-        <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xl font-extrabold text-foreground">{t("browseByRole", lang)}</h2>
-            <button
-              type="button"
-              onClick={() => setShowAllRoles((v) => !v)}
-              className="flex min-h-11 items-center gap-1 rounded-xl border border-border bg-card px-3 text-sm font-bold text-primary"
-            >
-              <span>{showAllRoles ? t("lessRoles", lang) : t("seeAllRoles", lang)}</span>
-              {showAllRoles ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
-            </button>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {displayedRoles.map((role) => (
-              <Link
-                key={role.id}
-                to="/jobs"
-                search={{ role: role.id }}
-                className="surface-card flex min-h-28 flex-col items-center justify-center gap-2 rounded-2xl p-3.5 text-center transition-colors hover:border-primary active:scale-[0.98]"
-              >
-                <span className="text-3xl" aria-hidden="true">{role.icon}</span>
-                <span className="text-sm font-extrabold leading-tight text-foreground">
-                  {lang === "te" ? role.nameTe : role.nameEn}
-                </span>
-              </Link>
-            ))}
-          </div>
-        </section>
+        <HealthCircles lang={lang} />
       </main>
     </>
   );

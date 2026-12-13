@@ -82,12 +82,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { name: "theme-color", content: "#0F766E" },
-      { title: "BharoSearch Health Jobs — Karimnagar" },
+      { title: "Bharose Jobs · Health — Karimnagar" },
       {
         name: "description",
         content: "Healthcare jobs in Karimnagar district, Telangana for hospitals, clinics, pharmacies and staff.",
       },
-      { property: "og:title", content: "BharoSearch Health Jobs — Karimnagar" },
+      { property: "og:title", content: "Bharose Jobs · Health — Karimnagar" },
       {
         property: "og:description",
         content: "Healthcare jobs in Karimnagar district, Telangana for hospitals, clinics, pharmacies and staff.",

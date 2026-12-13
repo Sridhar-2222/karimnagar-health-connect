@@ -1,8 +1,8 @@
-// Dedicated Web Push messaging worker for BharoSearch Health Jobs.
+// Dedicated Web Push messaging worker for Bharose Jobs · Health.
 // Handles incoming push notifications only — does not cache app pages or assets.
 self.addEventListener("push", (event) => {
   let payload = {
-    title: "BharoSearch Health Jobs",
+    title: "Bharose Jobs · Health",
     body: "New healthcare job update in Karimnagar",
     url: "/",
   };
