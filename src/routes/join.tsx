@@ -346,40 +346,56 @@ function JoinPage() {
                   <div className="space-y-2">
                     <span className="block text-base font-extrabold text-foreground">{t("titlesWantedLabel", lang)} *</span>
                     {(() => {
+                      // Owner, 13 Dec: picture circles here too, like the home screen. Tap to pick, tap again to remove.
                       const chips = (roles: readonly JobRoleOption[]) => (
-                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                        <div className="grid grid-cols-3 gap-x-2 gap-y-5">
                           {roles.map((item) => {
                             const picked = titles.includes(item.id);
                             return (
                               <button
                                 key={item.id}
                                 type="button"
+                                aria-pressed={picked}
                                 onClick={() => toggleTitle(item.id)}
-                                className={`flex min-h-14 items-center gap-2 rounded-xl border-2 px-2.5 py-2 text-left text-xs font-extrabold ${
-                                  picked ? "border-seeker bg-seeker-soft text-seeker" : "border-border bg-card text-foreground"
-                                }`}
+                                className="flex flex-col items-center gap-1.5 rounded-2xl p-1 active:scale-[0.97]"
                               >
-                                <span className="text-xl" aria-hidden="true">{item.icon}</span>
-                                <span className="leading-tight">{getRoleLabel(item.id, lang)}</span>
+                                <span
+                                  className={`relative flex size-[clamp(4rem,19vw,5rem)] items-center justify-center rounded-full text-[clamp(1.9rem,9vw,2.5rem)] ${
+                                    picked ? "bg-seeker-soft ring-4 ring-seeker" : "bg-[#DDF0EA]"
+                                  }`}
+                                  aria-hidden="true"
+                                >
+                                  {item.icon}
+                                  {picked && (
+                                    <CheckCircle2 className="absolute -right-1 -top-1 size-6 rounded-full bg-card text-seeker" />
+                                  )}
+                                </span>
+                                <span
+                                  className={`block text-center font-extrabold leading-tight [overflow-wrap:normal] [word-break:normal] hyphens-none text-[clamp(0.74rem,3.5vw,0.95rem)] ${
+                                    picked ? "text-seeker" : "text-foreground"
+                                  }`}
+                                >
+                                  {getRoleLabel(item.id, lang)}
+                                </span>
                               </button>
                             );
                           })}
                         </div>
                       );
-                      const extra = (title: string, roles: readonly JobRoleOption[]) => (
+                      const extra = (title: string, roles: readonly JobRoleOption[], highlight = false) => (
                         <details className="group rounded-2xl border-2 border-border bg-card" open={roles.some((r) => titles.includes(r.id))}>
                           <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-sm font-extrabold text-foreground [&::-webkit-details-marker]:hidden">
-                            {title}
+                            <span className={highlight ? "text-xl font-black uppercase tracking-wide text-primary" : undefined}>{title}</span>
                             <ChevronDown className="size-5 shrink-0 text-primary transition-transform group-open:rotate-180" aria-hidden="true" />
                           </summary>
-                          <div className="px-3 pb-3">{chips(roles)}</div>
+                          <div className="px-2 pb-4 pt-1">{chips(roles)}</div>
                         </details>
                       );
                       return (
                         <>
                           {chips(MAIN_ROLES)}
                           {extra(tr(lang, "ఆసుపత్రులకు కావాల్సిన ఇతర సేవలు (ఏసీ, ఎలక్ట్రీషియన్, ప్లంబర్…)", "Other services hospitals need (AC, electrician, plumber…)"), SERVICE_ROLES)}
-                          {extra(tr(lang, "మార్కెటింగ్ & రిఫరల్స్", "Marketing & Referrals"), MARKETING_ROLES)}
+                          {extra(tr(lang, "మార్కెటింగ్ & రిఫరల్స్", "Marketing & Referrals"), MARKETING_ROLES, true)}
                         </>
                       );
                     })()}
