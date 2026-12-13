@@ -16,8 +16,8 @@ import {
 } from "@/lib/domain";
 
 describe("Bharose Jobs · Health domain rules", () => {
-  it("seeds all 27 healthcare roles with Telugu, English, and icon", () => {
-    expect(JOB_ROLES).toHaveLength(27);
+  it("seeds all 37 healthcare roles with Telugu, English, and icon", () => {
+    expect(JOB_ROLES).toHaveLength(37);
     for (const role of JOB_ROLES) {
       expect(role.nameEn.length).toBeGreaterThan(0);
       expect(role.nameTe.length).toBeGreaterThan(0);

@@ -42,6 +42,17 @@ export const JOB_ROLES: readonly JobRoleOption[] = [
   { id: "health_camp_staff", codePrefix: "HE", nameEn: "Health camp staff", nameTe: "హెల్త్ క్యాంప్ సిబ్బంది", icon: "⛺" },
   { id: "scrub_nurse", codePrefix: "SN", nameEn: "Scrub nurse", nameTe: "స్క్రబ్ నర్స్", icon: "🥼" },
   { id: "pharmacist_shift_cover", codePrefix: "PC", nameEn: "Pharmacist shift cover", nameTe: "ఫార్మసిస్ట్ షిఫ్ట్ కవర్", icon: "💊" },
+  // Owner, 13 Dec 2026: roles for the Dental, Medical Reps, Distributors and Students circles.
+  { id: "dental_assistant", codePrefix: "DA", nameEn: "Dental assistant", nameTe: "డెంటల్ అసిస్టెంట్", icon: "🦷" },
+  { id: "dental_front_office", codePrefix: "DF", nameEn: "Dental front office", nameTe: "డెంటల్ ఫ్రంట్ ఆఫీస్", icon: "💁" },
+  { id: "medical_rep", codePrefix: "MR", nameEn: "Medical representative", nameTe: "మెడికల్ రిప్రజెంటేటివ్", icon: "💼" },
+  { id: "pharma_sales", codePrefix: "PS", nameEn: "Pharma product sales", nameTe: "ఫార్మా ప్రొడక్ట్ సేల్స్", icon: "📈" },
+  { id: "distributor_salesman", codePrefix: "DS", nameEn: "Distributor salesman", nameTe: "డిస్ట్రిబ్యూటర్ సేల్స్‌మ్యాన్", icon: "📦" },
+  { id: "collection_staff", codePrefix: "CL", nameEn: "Collection staff", nameTe: "కలెక్షన్ సిబ్బంది", icon: "💰" },
+  { id: "order_staff", codePrefix: "OR", nameEn: "Order taking staff", nameTe: "ఆర్డర్స్ సిబ్బంది", icon: "📝" },
+  { id: "apprentice", codePrefix: "AP", nameEn: "Apprentice", nameTe: "అప్రెంటిస్", icon: "🎓" },
+  { id: "helper_trainee", codePrefix: "TR", nameEn: "Helper / trainee", nameTe: "హెల్పర్ / ట్రైనీ", icon: "🙋" },
+  { id: "support_staff", codePrefix: "SU", nameEn: "Support staff", nameTe: "సపోర్ట్ సిబ్బంది", icon: "🤝" },
   { id: "other", codePrefix: "HC", nameEn: "Other", nameTe: "ఇతర హాస్పిటల్ పని", icon: "➕" },
 ];
 

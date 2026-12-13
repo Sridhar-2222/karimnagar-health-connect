@@ -1,6 +1,5 @@
 // Bharose Jobs · Health — the 15 professional circles the owner finalized (13 Dec 2026).
-// Each circle is a visual group of the existing 27 job roles in domain.ts; no role is dropped.
-// Circles with no roles yet (dental, medical reps, distributors, students) open an honest empty list.
+// Each circle is a visual group of the job roles in domain.ts; no role is dropped.
 import { JOB_ROLES } from "./domain";
 
 export type HealthCircle = {
@@ -48,7 +47,13 @@ export const HEALTH_CIRCLES: readonly HealthCircle[] = [
     roles: ["lab_technician", "dialysis_technician"],
   },
   { id: "radiology", en: "Radiology", te: "రేడియాలజీ", emoji: "🩻", roles: ["xray_technician"] },
-  { id: "dental", en: "Dental", te: "డెంటల్", emoji: "🦷", roles: [] },
+  {
+    id: "dental",
+    en: "Dental",
+    te: "డెంటల్",
+    emoji: "🦷",
+    roles: ["dental_assistant", "dental_front_office"],
+  },
   { id: "physio", en: "Physio", te: "ఫిజియో", emoji: "🦴", roles: ["physiotherapist"] },
   {
     id: "hospital_staff",
@@ -66,9 +71,27 @@ export const HEALTH_CIRCLES: readonly HealthCircle[] = [
       "other",
     ],
   },
-  { id: "medical_reps", en: "Medical Reps", te: "మెడికల్ రెప్స్", emoji: "💼", roles: [] },
-  { id: "distributors", en: "Distributors", te: "డిస్ట్రిబ్యూటర్లు", emoji: "📦", roles: [] },
-  { id: "students", en: "Students", te: "విద్యార్థులు", emoji: "🎓", roles: [] },
+  {
+    id: "medical_reps",
+    en: "Medical Reps",
+    te: "మెడికల్ రెప్స్",
+    emoji: "💼",
+    roles: ["medical_rep", "pharma_sales"],
+  },
+  {
+    id: "distributors",
+    en: "Distributors",
+    te: "డిస్ట్రిబ్యూటర్లు",
+    emoji: "📦",
+    roles: ["distributor_salesman", "collection_staff", "order_staff"],
+  },
+  {
+    id: "students",
+    en: "Students",
+    te: "విద్యార్థులు",
+    emoji: "🎓",
+    roles: ["apprentice", "helper_trainee", "support_staff"],
+  },
   { id: "ambulance", en: "Ambulance", te: "అంబులెన్స్", emoji: "🚑", roles: ["ambulance_driver"] },
   {
     id: "admin",
