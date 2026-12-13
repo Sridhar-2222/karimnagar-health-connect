@@ -18,7 +18,7 @@ export function AppHeader({ pageKey }: { pageKey: string }) {
             className="size-11 shrink-0 rounded-xl border border-border object-cover"
           />
           <div className="min-w-0 leading-tight">
-            <span className="block truncate font-display text-base font-extrabold text-foreground sm:text-lg">
+            <span className="block line-clamp-2 break-words font-display text-[15px] font-extrabold text-foreground sm:text-lg">
               {lang === "hi" ? BRAND.hi : BRAND.en}
             </span>
             <span className="block truncate text-xs font-semibold text-primary">

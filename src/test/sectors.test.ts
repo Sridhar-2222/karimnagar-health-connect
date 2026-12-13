@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { BRAND, DEFAULT_SECTOR, SECTORS, enabledSectors, getSector } from "@/lib/sectors";
 
-describe("Bharose Jobs sectors", () => {
+describe("Bharose Health Jobs sectors", () => {
   it("uses the agreed family name", () => {
-    expect(BRAND.en).toBe("Bharose Jobs");
-    expect(BRAND.te).toBe("భరోసే ఉద్యోగాలు");
+    expect(BRAND.en).toBe("Bharose Health Jobs");
+    expect(BRAND.te).toBe("భరోసే హెల్త్ జాబ్స్");
   });
   it("lists the 9 agreed sectors with unique codes and prefixes", () => {
     expect(SECTORS.map((s) => s.code)).toEqual([

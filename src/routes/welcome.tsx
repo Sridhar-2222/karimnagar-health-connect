@@ -9,9 +9,9 @@ import { t, tr } from "@/lib/i18n";
 export const Route = createFileRoute("/welcome")({
   head: () => ({
     meta: [
-      { title: "Your Opening Page — Bharose Jobs · Health" },
-      { name: "description", content: "Your Bharose Jobs · Health member code and WhatsApp invite link." },
-      { property: "og:title", content: "Your Opening Page — Bharose Jobs · Health" },
+      { title: "Your Opening Page — Bharose Health Jobs" },
+      { name: "description", content: "Your Bharose Health Jobs member code and WhatsApp invite link." },
+      { property: "og:title", content: "Your Opening Page — Bharose Health Jobs" },
       { property: "og:description", content: "Your Karimnagar healthcare jobs member page." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -26,8 +26,8 @@ function WelcomePage() {
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   const shareMsg =
     lang === "te"
-      ? `🏥 భరోసే ఉద్యోగాలు · ఆరోగ్యం (కరీంనగర్ జిల్లా) — ఆసుపత్రి, క్లినిక్, ఫార్మసీ ఉద్యోగాలు మరియు సిబ్బంది కోసం ఉచితంగా చేరండి: ${origin}`
-      : `🏥 Bharose Jobs · Health (Karimnagar District) — Free healthcare jobs for hospitals, clinics, pharmacies & staff: ${origin}`;
+      ? `🏥 భరోసే హెల్త్ జాబ్స్ (కరీంనగర్ జిల్లా) — ఆసుపత్రి, క్లినిక్, ఫార్మసీ ఉద్యోగాలు మరియు సిబ్బంది కోసం ఉచితంగా చేరండి: ${origin}`
+      : `🏥 Bharose Health Jobs (Karimnagar District) — Free healthcare jobs for hospitals, clinics, pharmacies & staff: ${origin}`;
   const waShareUrl = `https://wa.me/?text=${encodeURIComponent(shareMsg)}`;
 
   if (loadingSession && !member) {
@@ -100,7 +100,7 @@ function WelcomePage() {
                 {t("openingFrom", lang)}
               </p>
               <h1 className="font-display text-xl font-extrabold text-primary">
-                Bharose Jobs · Health
+                Bharose Health Jobs
               </h1>
               <p className="text-xs font-semibold text-muted-foreground">{t("districtTag", lang)}</p>
             </div>

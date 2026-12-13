@@ -1,6 +1,6 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
-// Bharose Jobs: /jobs/health is the Healthcare desk's own link. Today Healthcare is the only
+// Bharose Health Jobs: /jobs/health is the Healthcare desk's own link. Today Healthcare is the only
 // sector, so it opens the existing /jobs page and keeps ?role= so old and new links behave the same.
 export const Route = createFileRoute("/jobs_/health")({
   validateSearch: (search: Record<string, unknown>): { role?: string } => {
