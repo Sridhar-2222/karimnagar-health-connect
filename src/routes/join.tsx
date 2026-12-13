@@ -13,6 +13,7 @@ import { registerMember } from "@/lib/bharosearch.functions";
 import { checkWhatsAppLogin, createWhatsAppLogin } from "@/lib/whatsapp-login.functions";
 import { ChevronDown } from "lucide-react";
 import { isProfileComplete } from "@/lib/domain";
+import { HEALTH_CIRCLES, circleLabel } from "@/lib/health-circles";
 
 export const Route = createFileRoute("/join")({
   validateSearch: (search: Record<string, unknown>): { role?: MemberRole } => {
@@ -48,6 +49,7 @@ function JoinPage() {
   const [employerType, setEmployerType] = React.useState<EmployerType>(realMember?.employerType ?? "hospital");
   const [place, setPlace] = React.useState(realMember?.place ?? "Karimnagar Town");
   const [titles, setTitles] = React.useState<string[]>(realMember?.titles ?? []);
+  const [openGroup, setOpenGroup] = React.useState<string | null>(null);
   const [qualification, setQualification] = React.useState(realMember?.qualification ?? "");
   const [experienceYears, setExperienceYears] = React.useState<number>(realMember?.experienceYears ?? 0);
   const [expectedSalary, setExpectedSalary] = React.useState(realMember?.expectedSalary != null ? String(realMember.expectedSalary) : "");
@@ -382,6 +384,66 @@ function JoinPage() {
                           })}
                         </div>
                       );
+                      // Owner, 13 Dec: the 15 home groups first; tap a group to open its jobs right under its row.
+                      const byId = new Map(MAIN_ROLES.map((r) => [r.id, r] as const));
+                      const rows = Array.from({ length: Math.ceil(HEALTH_CIRCLES.length / 3) }, (_, i) =>
+                        HEALTH_CIRCLES.slice(i * 3, i * 3 + 3),
+                      );
+                      const groupGrid = (
+                        <div className="space-y-5">
+                          {rows.map((row) => {
+                            const open = row.find((g) => g.id === openGroup);
+                            return (
+                              <React.Fragment key={row.map((g) => g.id).join("-")}>
+                                <div className="grid grid-cols-3 gap-x-2">
+                                  {row.map((g) => {
+                                    const count = g.roles.filter((id) => titles.includes(id)).length;
+                                    const isOpen = g.id === openGroup;
+                                    return (
+                                      <button
+                                        key={g.id}
+                                        type="button"
+                                        aria-expanded={isOpen}
+                                        onClick={() => setOpenGroup(isOpen ? null : g.id)}
+                                        className="flex flex-col items-center gap-1.5 rounded-2xl p-1 active:scale-[0.97]"
+                                      >
+                                        <span
+                                          className={`relative flex size-[clamp(4rem,19vw,5rem)] items-center justify-center rounded-full text-[clamp(1.9rem,9vw,2.5rem)] ${
+                                            isOpen ? "bg-[#08685E]/15 ring-4 ring-[#08685E]" : count ? "bg-seeker-soft ring-4 ring-seeker" : "bg-[#DDF0EA]"
+                                          }`}
+                                          aria-hidden="true"
+                                        >
+                                          {g.emoji}
+                                          {count > 0 && (
+                                            <span className="absolute -right-1 -top-1 flex size-6 items-center justify-center rounded-full bg-seeker text-xs font-black text-seeker-foreground">
+                                              {count}
+                                            </span>
+                                          )}
+                                        </span>
+                                        <span className="block text-center font-extrabold leading-tight text-foreground [overflow-wrap:normal] [word-break:normal] hyphens-none text-[clamp(0.74rem,3.5vw,0.95rem)]">
+                                          {circleLabel(g, lang)}
+                                        </span>
+                                        <ChevronDown
+                                          className={`size-4 text-primary transition-transform ${isOpen ? "rotate-180" : ""}`}
+                                          aria-hidden="true"
+                                        />
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                                {open && (
+                                  <div className="rounded-2xl border-2 border-[#08685E]/40 bg-[#F3FAF7] px-2 pb-4 pt-3">
+                                    <span className="mb-3 block px-1 text-sm font-black text-primary">
+                                      {circleLabel(open, lang)}
+                                    </span>
+                                    {chips(open.roles.map((id) => byId.get(id)).filter((r): r is JobRoleOption => Boolean(r)))}
+                                  </div>
+                                )}
+                              </React.Fragment>
+                            );
+                          })}
+                        </div>
+                      );
                       const extra = (title: string, roles: readonly JobRoleOption[], highlight = false) => (
                         <details className="group rounded-2xl border-2 border-border bg-card" open={roles.some((r) => titles.includes(r.id))}>
                           <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-sm font-extrabold text-foreground [&::-webkit-details-marker]:hidden">
@@ -393,7 +455,7 @@ function JoinPage() {
                       );
                       return (
                         <>
-                          {chips(MAIN_ROLES)}
+                          {groupGrid}
                           {extra(tr(lang, "ఆసుపత్రులకు కావాల్సిన ఇతర సేవలు (ఏసీ, ఎలక్ట్రీషియన్, ప్లంబర్…)", "Other services hospitals need (AC, electrician, plumber…)"), SERVICE_ROLES)}
                           {extra(tr(lang, "మార్కెటింగ్ & రిఫరల్స్", "Marketing & Referrals"), MARKETING_ROLES, true)}
                         </>
