@@ -7,10 +7,11 @@ import { AppHeader } from "@/components/AppHeader";
 import { VoiceInput } from "@/components/VoiceInput";
 import { PlacePicker } from "@/components/PlacePicker";
 import { useApp } from "@/lib/app-context";
-import { JOB_ROLES, type EmployerType, type MemberRole } from "@/lib/domain";
+import { MAIN_ROLES, MARKETING_ROLES, SERVICE_ROLES, getRoleLabel, type EmployerType, type JobRoleOption, type MemberRole } from "@/lib/domain";
 import { t, tr } from "@/lib/i18n";
 import { registerMember } from "@/lib/bharosearch.functions";
 import { checkWhatsAppLogin, createWhatsAppLogin } from "@/lib/whatsapp-login.functions";
+import { ChevronDown } from "lucide-react";
 import { isProfileComplete } from "@/lib/domain";
 
 export const Route = createFileRoute("/join")({
@@ -344,24 +345,44 @@ function JoinPage() {
                 <>
                   <div className="space-y-2">
                     <span className="block text-base font-extrabold text-foreground">{t("titlesWantedLabel", lang)} *</span>
-                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                      {JOB_ROLES.map((item) => {
-                        const picked = titles.includes(item.id);
-                        return (
-                          <button
-                            key={item.id}
-                            type="button"
-                            onClick={() => toggleTitle(item.id)}
-                            className={`flex min-h-14 items-center gap-2 rounded-xl border-2 px-2.5 py-2 text-left text-xs font-extrabold ${
-                              picked ? "border-seeker bg-seeker-soft text-seeker" : "border-border bg-card text-foreground"
-                            }`}
-                          >
-                            <span className="text-xl" aria-hidden="true">{item.icon}</span>
-                            <span className="leading-tight">{lang === "te" ? item.nameTe : item.nameEn}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
+                    {(() => {
+                      const chips = (roles: readonly JobRoleOption[]) => (
+                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                          {roles.map((item) => {
+                            const picked = titles.includes(item.id);
+                            return (
+                              <button
+                                key={item.id}
+                                type="button"
+                                onClick={() => toggleTitle(item.id)}
+                                className={`flex min-h-14 items-center gap-2 rounded-xl border-2 px-2.5 py-2 text-left text-xs font-extrabold ${
+                                  picked ? "border-seeker bg-seeker-soft text-seeker" : "border-border bg-card text-foreground"
+                                }`}
+                              >
+                                <span className="text-xl" aria-hidden="true">{item.icon}</span>
+                                <span className="leading-tight">{getRoleLabel(item.id, lang)}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      );
+                      const extra = (title: string, roles: readonly JobRoleOption[]) => (
+                        <details className="group rounded-2xl border-2 border-border bg-card" open={roles.some((r) => titles.includes(r.id))}>
+                          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-sm font-extrabold text-foreground [&::-webkit-details-marker]:hidden">
+                            {title}
+                            <ChevronDown className="size-5 shrink-0 text-primary transition-transform group-open:rotate-180" aria-hidden="true" />
+                          </summary>
+                          <div className="px-3 pb-3">{chips(roles)}</div>
+                        </details>
+                      );
+                      return (
+                        <>
+                          {chips(MAIN_ROLES)}
+                          {extra(tr(lang, "ఆసుపత్రులకు కావాల్సిన ఇతర సేవలు (ఏసీ, ఎలక్ట్రీషియన్, ప్లంబర్…)", "Other services hospitals need (AC, electrician, plumber…)"), SERVICE_ROLES)}
+                          {extra(tr(lang, "హాస్పిటల్ మార్కెటింగ్, ఆసుపత్రి & ఫార్మసీ రిఫరల్ ఉద్యోగాలు", "Hospital marketing, hospital and pharmacy referral jobs"), MARKETING_ROLES)}
+                        </>
+                      );
+                    })()}
                   </div>
                   <div className="space-y-2">
                     <label htmlFor="join-qual" className="block text-base font-extrabold text-foreground">{t("qualificationLabel", lang)}</label>

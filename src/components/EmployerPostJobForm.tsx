@@ -7,6 +7,7 @@ import { PlacePicker } from "./PlacePicker";
 import { useApp } from "@/lib/app-context";
 import { JOB_ROLES, type JobShift } from "@/lib/domain";
 import { shiftLabel, t, tr } from "@/lib/i18n";
+import { RoleOptions } from "@/components/RoleOptions";
 import { createJob } from "@/lib/bharosearch.functions";
 
 interface EmployerPostJobFormProps {
@@ -88,11 +89,7 @@ export function EmployerPostJobForm({ defaultPlace, onPosted }: EmployerPostJobF
           onChange={(e) => setRoleId(e.target.value)}
           className="tap-target w-full rounded-xl border-2 border-input bg-card px-4 text-lg font-bold text-foreground focus:border-primary focus:outline-none"
         >
-          {JOB_ROLES.map((r) => (
-            <option key={r.id} value={r.id}>
-              {r.icon} {lang === "te" ? r.nameTe : r.nameEn}
-            </option>
-          ))}
+          <RoleOptions lang={lang} />
         </select>
       </div>
 

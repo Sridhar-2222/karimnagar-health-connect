@@ -15,6 +15,7 @@ import { DEMO_JOBS } from "@/lib/demo-data";
 import { circleLabel, getHealthCircle, inCircle } from "@/lib/health-circles";
 import { Button } from "@/components/ui/button";
 import { WhatsAppProofBadge } from "@/components/WhatsAppProofBadge";
+import { RoleOptions } from "@/components/RoleOptions";
 import { canSubmitSeekerProof } from "@/lib/whatsapp-profile";
 
 export const Route = createFileRoute("/jobs")({
@@ -213,7 +214,7 @@ function JobsPage() {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <select aria-label={t("allRoles", lang)} value={roleFilter} onChange={(event) => { setRoleFilter(event.target.value); setGroupFilter(undefined); }} className="tap-target w-full rounded-xl border-2 border-input bg-card px-3 text-base font-bold text-foreground focus:border-primary focus:outline-none">
               <option value="all">{t("allRoles", lang)}</option>
-              {JOB_ROLES.map((role) => <option key={role.id} value={role.id}>{role.icon} {lang === "te" ? role.nameTe : role.nameEn}</option>)}
+              <RoleOptions lang={lang} />
             </select>
             <VoiceInput value={placeFilter} onChange={setPlaceFilter} ariaLabel={t("allPlaces", lang)} placeholder={tr(lang, "ఊరు వెతకండి (కరీంనగర్...)", "Filter by town (Karimnagar...)")} />
           </div>

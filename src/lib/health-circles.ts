@@ -1,6 +1,6 @@
 // Bharose Jobs · Health — the 15 professional circles the owner finalized (13 Dec 2026).
 // Each circle is a visual group of the job roles in domain.ts; no role is dropped.
-import { JOB_ROLES } from "./domain";
+import { MAIN_ROLES } from "./domain";
 
 export type HealthCircle = {
   id: string;
@@ -155,7 +155,7 @@ export function inCircle(circle: HealthCircle, roleId: string): boolean {
 /** Every role id that is in no circle (should be empty). */
 export function rolesWithoutCircle(): string[] {
   const grouped = new Set(HEALTH_CIRCLES.flatMap((c) => c.roles));
-  return JOB_ROLES.map((r) => r.id).filter((id) => !grouped.has(id));
+  return MAIN_ROLES.map((r) => r.id).filter((id) => !grouped.has(id));
 }
 
 export function circleLabel(circle: HealthCircle, lang: "te" | "en" | "hi"): string {

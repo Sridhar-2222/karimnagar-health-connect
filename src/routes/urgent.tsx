@@ -15,6 +15,8 @@ import { acceptUrgentShift, cancelUrgentAssignment, createUrgentShift, listUrgen
 import { DEMO_URGENT_SHIFTS } from "@/lib/demo-data";
 import { Button } from "@/components/ui/button";
 import { WhatsAppProofBadge } from "@/components/WhatsAppProofBadge";
+import { RoleOptions } from "@/components/RoleOptions";
+import { ServicesBox } from "@/components/MoreJobsBoxes";
 import { canSubmitSeekerProof } from "@/lib/whatsapp-profile";
 
 export const Route = createFileRoute("/urgent")({
@@ -200,7 +202,7 @@ function UrgentPage() {
         {completeEmployer && <section className="surface-card space-y-3 rounded-3xl p-4">
           <button type="button" onClick={() => setShowForm((value) => !value)} className="tap-target w-full rounded-2xl bg-employer px-5 text-lg font-extrabold text-employer-foreground">🚨 {tr(lang, "అర్జెంట్ సిబ్బంది కావాలి", "Urgent need")}</button>
           {showForm && <form onSubmit={postUrgent} className="space-y-3 border-t border-border pt-4">
-            <select aria-label={tr(lang, "ఉద్యోగ శీర్షిక", "Job title")} value={form.roleId} onChange={(event) => updateForm("roleId", event.target.value)} className="tap-target w-full rounded-xl border-2 border-input bg-card px-3 text-base font-bold text-foreground">{JOB_ROLES.map((role) => <option key={role.id} value={role.id}>{role.icon} {lang === "te" ? role.nameTe : role.nameEn}</option>)}</select>
+            <select aria-label={tr(lang, "ఉద్యోగ శీర్షిక", "Job title")} value={form.roleId} onChange={(event) => updateForm("roleId", event.target.value)} className="tap-target w-full rounded-xl border-2 border-input bg-card px-3 text-base font-bold text-foreground"><RoleOptions lang={lang} /></select>
             <label className="block text-xs font-extrabold text-muted-foreground">{tr(lang, "తేదీ", "Date")}<input type="date" required min={karimnagarDateKey()} value={form.shiftDate} onChange={(event) => updateForm("shiftDate", event.target.value)} className="tap-target mt-1 w-full rounded-xl border-2 border-input bg-card px-3 text-base font-bold text-foreground" /></label>
             <div className="grid grid-cols-2 gap-3"><label className="text-xs font-extrabold text-muted-foreground">{tr(lang, "ప్రారంభం", "Start")}<input type="time" required value={form.startTime} onChange={(event) => updateForm("startTime", event.target.value)} className="tap-target mt-1 w-full rounded-xl border-2 border-input bg-card px-3 text-base font-bold text-foreground" /></label><label className="text-xs font-extrabold text-muted-foreground">{tr(lang, "ముగింపు", "End")}<input type="time" required value={form.endTime} onChange={(event) => updateForm("endTime", event.target.value)} className="tap-target mt-1 w-full rounded-xl border-2 border-input bg-card px-3 text-base font-bold text-foreground" /></label></div>
             <VoiceInput value={form.payPerShift} onChange={(value) => updateForm("payPerShift", value)} type="number" digitsOnly ariaLabel={tr(lang, "షిఫ్ట్ జీతం", "Pay per shift")} placeholder={tr(lang, "ఒక షిఫ్ట్‌కు ₹", "Pay per shift ₹")} required />
@@ -213,8 +215,9 @@ function UrgentPage() {
 
         {!completeEmployer && !completeSeeker && <Link to="/join" search={{ role: "seeker" }} className="tile-seeker flex min-h-14 items-center justify-center rounded-2xl px-4 text-center text-sm font-extrabold text-foreground">📲 {tr(lang, "Accept చేయడానికి WhatsApp లాగిన్", "Log in with WhatsApp to accept")}</Link>}
 
+        <ServicesBox lang={lang} to="/urgent" />
         <section className="surface-card grid grid-cols-1 gap-3 rounded-2xl p-4 sm:grid-cols-2">
-          <select aria-label={tr(lang, "శీర్షిక ఫిల్టర్", "Title filter")} value={roleFilter} onChange={(event) => setRoleFilter(event.target.value)} className="tap-target rounded-xl border-2 border-input bg-card px-3 text-base font-bold text-foreground"><option value="all">{tr(lang, "అన్ని శీర్షికలు", "All titles")}</option>{JOB_ROLES.map((role) => <option key={role.id} value={role.id}>{role.icon} {lang === "te" ? role.nameTe : role.nameEn}</option>)}</select>
+          <select aria-label={tr(lang, "శీర్షిక ఫిల్టర్", "Title filter")} value={roleFilter} onChange={(event) => setRoleFilter(event.target.value)} className="tap-target rounded-xl border-2 border-input bg-card px-3 text-base font-bold text-foreground"><option value="all">{tr(lang, "అన్ని శీర్షికలు", "All titles")}</option><RoleOptions lang={lang} /></select>
           <VoiceInput value={placeFilter} onChange={setPlaceFilter} ariaLabel={tr(lang, "ప్రాంతం ఫిల్టర్", "Place filter")} placeholder={tr(lang, "ఊరు వెతకండి...", "Filter by place...")} />
         </section>
 

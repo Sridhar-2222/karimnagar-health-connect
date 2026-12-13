@@ -17,7 +17,7 @@ export const COPY = {
   needStaffTitle: { te: "సిబ్బంది కావాలి", en: "I need staff" },
   needStaffSub: { te: "ఆసుపత్రి · క్లినిక్ · మెడికల్ షాప్", en: "Hospital · Clinic · Pharmacy" },
   browseByRole: { te: "ఉద్యోగాల రకాలు", en: "Browse by role" },
-  seeAllRoles: { te: "అన్ని 37 రకాలు", en: "All 37 roles" },
+  seeAllRoles: { te: "అన్ని రకాలు", en: "All roles" },
   lessRoles: { te: "తక్కువ చూపించు", en: "Show fewer" },
   listenHelp: { te: "వినండి", en: "Listen" },
   stopHelp: { te: "ఆపండి", en: "Stop" },

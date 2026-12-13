@@ -7,6 +7,7 @@ import { WhatsAppProofBadge } from "@/components/WhatsAppProofBadge";
 import { useApp } from "@/lib/app-context";
 import { isProfileComplete } from "@/lib/domain";
 import { HealthCircles } from "@/components/HealthCircles";
+import { MarketingBox, ServicesBox } from "@/components/MoreJobsBoxes";
 import { t, tr } from "@/lib/i18n";
 
 export const Route = createFileRoute("/")({
@@ -137,6 +138,8 @@ function HomePage() {
         )}
 
         <HealthCircles lang={lang} />
+        <ServicesBox lang={lang} />
+        <MarketingBox lang={lang} />
       </main>
     </>
   );

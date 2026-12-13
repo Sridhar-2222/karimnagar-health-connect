@@ -25,7 +25,11 @@ export interface JobRoleOption {
   nameTe: string;
   icon: string;
   featured?: boolean;
+  /** Jobs a hospital needs that are not health work; shown only behind a closed box / dropdown group. */
+  kind?: RoleKind;
 }
+
+export type RoleKind = "service" | "marketing";
 
 export const JOB_ROLES: readonly JobRoleOption[] = [
   { id: "staff_nurse_female", codePrefix: "NU", nameEn: "Staff nurse (female)", nameTe: "స్టాఫ్ నర్స్ (మహిళ)", icon: "👩‍⚕️", featured: true },
@@ -65,6 +69,17 @@ export const JOB_ROLES: readonly JobRoleOption[] = [
   { id: "apprentice", codePrefix: "AP", nameEn: "Apprentice", nameTe: "అప్రెంటిస్", icon: "🎓" },
   { id: "helper_trainee", codePrefix: "TR", nameEn: "Helper / trainee", nameTe: "హెల్పర్ / ట్రైనీ", icon: "🙋" },
   { id: "support_staff", codePrefix: "SU", nameEn: "Support staff", nameTe: "సపోర్ట్ సిబ్బంది", icon: "🤝" },
+  // Owner, 13 Dec 2026: services a hospital needs although they are not health jobs (permanent or emergency),
+  // and hospital marketing / referral jobs. Shown only inside a closed box or dropdown group.
+  { id: "ac_technician", codePrefix: "AC", nameEn: "AC repair technician", nameTe: "ఏసీ రిపేర్ టెక్నీషియన్", icon: "❄️", kind: "service" },
+  { id: "electrician", codePrefix: "EL", nameEn: "Electrician", nameTe: "ఎలక్ట్రీషియన్", icon: "💡", kind: "service" },
+  { id: "plumber", codePrefix: "PL", nameEn: "Plumber", nameTe: "ప్లంబర్", icon: "🚰", kind: "service" },
+  { id: "carpenter", codePrefix: "CP", nameEn: "Carpenter", nameTe: "కార్పెంటర్", icon: "🪚", kind: "service" },
+  { id: "generator_lift_operator", codePrefix: "GL", nameEn: "Generator / lift operator", nameTe: "జనరేటర్ / లిఫ్ట్ ఆపరేటర్", icon: "⚙️", kind: "service" },
+  { id: "babysitter_doctor_family", codePrefix: "BS", nameEn: "Babysitter for doctors' families", nameTe: "డాక్టర్ల కుటుంబాలకు బేబీ సిట్టర్", icon: "🍼", kind: "service" },
+  { id: "hospital_marketing", codePrefix: "MK", nameEn: "Hospital marketing", nameTe: "హాస్పిటల్ మార్కెటింగ్", icon: "📣", kind: "marketing" },
+  { id: "hospital_referral", codePrefix: "RH", nameEn: "Hospital referral", nameTe: "హాస్పిటల్ రిఫరల్", icon: "🤝", kind: "marketing" },
+  { id: "pharmacy_referral", codePrefix: "RP", nameEn: "Pharmacy referral", nameTe: "ఫార్మసీ రిఫరల్", icon: "🔗", kind: "marketing" },
   { id: "other", codePrefix: "HC", nameEn: "Other", nameTe: "ఇతర హాస్పిటల్ పని", icon: "➕" },
 ];
 
@@ -433,3 +448,8 @@ export interface AdminDashboardData {
   jobs: Array<JobListing & { applicantCount: number }>;
   members: MemberProfile[];
 }
+
+/** Health roles (shown openly), then the closed groups. */
+export const MAIN_ROLES = JOB_ROLES.filter((r) => !r.kind);
+export const SERVICE_ROLES = JOB_ROLES.filter((r) => r.kind === "service");
+export const MARKETING_ROLES = JOB_ROLES.filter((r) => r.kind === "marketing");

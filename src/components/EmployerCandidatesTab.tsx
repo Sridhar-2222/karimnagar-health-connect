@@ -8,6 +8,7 @@ import { useApp } from "@/lib/app-context";
 import { JOB_ROLES, getJobRole, getRoleLabel, type ApplicationStatus, type AvailableCandidate } from "@/lib/domain";
 import { t, tr } from "@/lib/i18n";
 import { searchAvailableSeekers, sendCandidateInterest, updateApplicationStatus } from "@/lib/bharosearch.functions";
+import { RoleOptions } from "@/components/RoleOptions";
 import { DEMO_CANDIDATES, DEMO_JOBS } from "@/lib/demo-data";
 
 export function EmployerCandidatesTab({ onGoPostJob }: { onGoPostJob: () => void }) {
@@ -116,7 +117,7 @@ export function EmployerCandidatesTab({ onGoPostJob }: { onGoPostJob: () => void
       <div className="surface-card grid grid-cols-1 gap-3 rounded-2xl p-4 sm:grid-cols-2">
         <select aria-label={t("allRoles", lang)} value={roleId} onChange={(event) => setRoleId(event.target.value)} className="tap-target w-full rounded-xl border-2 border-input bg-card px-3 text-base font-bold text-foreground">
           <option value="all">{t("allRoles", lang)}</option>
-          {JOB_ROLES.map((role) => <option key={role.id} value={role.id}>{role.icon} {lang === "te" ? role.nameTe : role.nameEn}</option>)}
+          <RoleOptions lang={lang} />
         </select>
         <VoiceInput value={place} onChange={setPlace} placeholder={tr(lang, "ఊరు వెతకండి...", "Filter by place...")} />
         {openJobs.length > 0 && (
