@@ -9,12 +9,13 @@ import { ContactButtons } from "@/components/ContactButtons";
 import { ChatPanel } from "@/components/ChatPanel";
 import { useApp } from "@/lib/app-context";
 import { JOB_ROLES, getJobRole, getPlaceDistanceKm, getRoleLabel, isProfileComplete, type ApplicationStatus, type JobListing } from "@/lib/domain";
-import { shiftLabel, t } from "@/lib/i18n";
+import { shiftLabel, t, tr } from "@/lib/i18n";
 import { applyToJob, listOpenJobs, updateApplicationStatus, updateSeekerAvailability } from "@/lib/bharosearch.functions";
 import { DEMO_JOBS } from "@/lib/demo-data";
-import { getHealthCircle, inCircle } from "@/lib/health-circles";
+import { circleLabel, getHealthCircle, inCircle } from "@/lib/health-circles";
 import { Button } from "@/components/ui/button";
 import { WhatsAppProofBadge } from "@/components/WhatsAppProofBadge";
+import { RoleOptions } from "@/components/RoleOptions";
 import { canSubmitSeekerProof } from "@/lib/whatsapp-profile";
 
 export const Route = createFileRoute("/jobs")({
@@ -101,7 +102,7 @@ function JobsPage() {
       setJobs(circle ? result.jobs.filter((job) => inCircle(circle, job.roleId)) : result.jobs);
     } catch (error) {
       console.error(error);
-      toast.error(lang === "te" ? "ఉద్యోగాలు లోడ్ కాలేదు" : "Could not load jobs.");
+      toast.error(tr(lang, "ఉద్యోగాలు లోడ్ కాలేదు", "Could not load jobs."));
     } finally {
       setLoading(false);
     }
@@ -112,7 +113,7 @@ function JobsPage() {
   const handleApply = async (job: JobListing) => {
     if (demoMode) {
       setDemoApplications((previous) => ({ ...previous, [job.id]: "applied" }));
-      toast.success(lang === "te" ? "🙋 డెమో దరఖాస్తు పంపబడింది!" : "🙋 Demo application sent!");
+      toast.success(tr(lang, "🙋 డెమో దరఖాస్తు పంపబడింది!", "🙋 Demo application sent!"));
       return;
     }
     if (!member || member.role !== "seeker" || !isProfileComplete(member)) {
@@ -123,7 +124,7 @@ function JobsPage() {
     try {
       await applyFn({ data: { deviceKey, jobId: job.id } });
       await loadJobs();
-      toast.success(lang === "te" ? "🙋 అజ్ఞాత దరఖాస్తు వెళ్ళింది!" : "🙋 Anonymous application sent!");
+      toast.success(tr(lang, "🙋 అజ్ఞాత దరఖాస్తు వెళ్ళింది!", "🙋 Anonymous application sent!"));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not apply.");
     } finally {
@@ -141,7 +142,7 @@ function JobsPage() {
     try {
       await applicationFn({ data: { deviceKey, applicationId: job.applicationId, action } });
       await loadJobs();
-      toast.success(action === "accept" ? (lang === "te" ? "✓ మ్యాచ్ అయింది — కాంటాక్ట్ తెరిచింది" : "✓ Matched — contact unlocked") : (lang === "te" ? "తిరస్కరించబడింది" : "Declined"));
+      toast.success(action === "accept" ? (tr(lang, "✓ మ్యాచ్ అయింది — కాంటాక్ట్ తెరిచింది", "✓ Matched — contact unlocked")) : (tr(lang, "తిరస్కరించబడింది", "Declined")));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not update request.");
     } finally {
@@ -159,7 +160,7 @@ function JobsPage() {
     try {
       const updated = await availFn({ data: { deviceKey, isAvailable: !member.isAvailable } });
       setRealMember(updated);
-      toast.success(updated.isAvailable ? (lang === "te" ? "✓ మీ అజ్ఞాత ప్రొఫైల్ ఆసుపత్రులకు కనిపిస్తుంది" : "✓ Employers can now find your anonymous profile") : (lang === "te" ? "సిద్ధత ఆఫ్ చేయబడింది" : "Availability turned off"));
+      toast.success(updated.isAvailable ? (tr(lang, "✓ మీ అజ్ఞాత ప్రొఫైల్ ఆసుపత్రులకు కనిపిస్తుంది", "✓ Employers can now find your anonymous profile")) : (tr(lang, "సిద్ధత ఆఫ్ చేయబడింది", "Availability turned off")));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Failed to update.");
     } finally {
@@ -169,10 +170,10 @@ function JobsPage() {
 
   const completeSeeker = member?.role === "seeker" && isProfileComplete(member);
   const proofPending = !demoMode && member?.role === "seeker" && !canSubmitSeekerProof(member);
-  const pendingLabel = lang === "te" ? "రుజువు పరిశీలన పెండింగ్" : "Proof check pending";
+  const pendingLabel = tr(lang, "రుజువు పరిశీలన పెండింగ్", "Proof check pending");
   const isAvailableNow = demoMode ? demoAvailable : Boolean(member?.isAvailable);
   const employerTypeLabel = (job: JobListing) =>
-    job.employerType === "pharmacy" ? (lang === "te" ? "💊 ఫార్మసీ" : "💊 Pharmacy") : job.employerType === "clinic" ? (lang === "te" ? "🩺 క్లినిక్" : "🩺 Clinic") : (lang === "te" ? "🏥 ఆసుపత్రి" : "🏥 Hospital");
+    job.employerType === "pharmacy" ? (tr(lang, "💊 ఫార్మసీ", "💊 Pharmacy")) : job.employerType === "clinic" ? (tr(lang, "🩺 క్లినిక్", "🩺 Clinic")) : (tr(lang, "🏥 ఆసుపత్రి", "🏥 Hospital"));
 
   return (
     <>
@@ -187,7 +188,7 @@ function JobsPage() {
                 <p className="text-xs font-medium text-muted-foreground">{t("iAmAvailableHint", lang)}</p>
               </div>
               <button type="button" disabled={savingAvail} onClick={() => void handleToggleAvailable()} className={`min-h-12 rounded-xl border-2 px-4 text-sm font-extrabold ${isAvailableNow ? "border-seeker bg-seeker text-seeker-foreground" : "border-border bg-secondary text-secondary-foreground"}`}>
-                {isAvailableNow ? (lang === "te" ? "✓ సిద్ధంగా ఉన్నాను" : "✓ Available ON") : (lang === "te" ? "ఆఫ్‌లో ఉంది" : "Available OFF")}
+                {isAvailableNow ? (tr(lang, "✓ సిద్ధంగా ఉన్నాను", "✓ Available ON")) : (tr(lang, "ఆఫ్‌లో ఉంది", "Available OFF"))}
               </button>
             </div>
             <button type="button" onClick={() => void enablePushAlerts()} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-seeker-border bg-seeker-soft px-3 text-sm font-extrabold text-seeker">
@@ -196,26 +197,26 @@ function JobsPage() {
           </section>
         ) : (
           <section className="tile-seeker flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4">
-            <p className="text-sm font-extrabold text-foreground">{lang === "te" ? "దరఖాస్తు చేయడానికి వాట్సాప్‌తో లాగిన్ చేయండి" : "Log in with WhatsApp to apply anonymously"}</p>
+            <p className="text-sm font-extrabold text-foreground">{tr(lang, "దరఖాస్తు చేయడానికి వాట్సాప్‌తో లాగిన్ చేయండి", "Log in with WhatsApp to apply anonymously")}</p>
             <Link to="/join" search={{ role: "seeker" }} className="flex min-h-12 items-center rounded-xl bg-seeker px-4 text-sm font-extrabold text-seeker-foreground">📲 {t("joinSubmit", lang)}</Link>
           </section>
         )}
 
         <section className="surface-card space-y-3 rounded-2xl p-4">
-          <p className="flex items-center gap-2 text-xs font-extrabold text-muted-foreground"><Lock className="size-4 text-primary" />{lang === "te" ? "మ్యాచ్ అయ్యే వరకు పేరు మరియు ఫోన్ దాగి ఉంటాయి" : "Names and phones stay hidden until a match"}</p>
+          <p className="flex items-center gap-2 text-xs font-extrabold text-muted-foreground"><Lock className="size-4 text-primary" />{tr(lang, "మ్యాచ్ అయ్యే వరకు పేరు మరియు ఫోన్ దాగి ఉంటాయి", "Names and phones stay hidden until a match")}</p>
           {circle && (
             <button type="button" onClick={() => { setGroupFilter(undefined); void navigate({ to: "/jobs", search: {} }); }} className="flex min-h-11 items-center gap-2 rounded-full bg-[#DDF0EA] px-4 text-sm font-extrabold text-foreground">
               <span aria-hidden="true">{circle.emoji}</span>
-              {lang === "te" ? circle.te : circle.en}
-              <span aria-label={lang === "te" ? "తీసివేయండి" : "Clear"}>✕</span>
+              {circleLabel(circle, lang)}
+              <span aria-label={tr(lang, "తీసివేయండి", "Clear")}>✕</span>
             </button>
           )}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <select aria-label={t("allRoles", lang)} value={roleFilter} onChange={(event) => { setRoleFilter(event.target.value); setGroupFilter(undefined); }} className="tap-target w-full rounded-xl border-2 border-input bg-card px-3 text-base font-bold text-foreground focus:border-primary focus:outline-none">
               <option value="all">{t("allRoles", lang)}</option>
-              {JOB_ROLES.map((role) => <option key={role.id} value={role.id}>{role.icon} {lang === "te" ? role.nameTe : role.nameEn}</option>)}
+              <RoleOptions lang={lang} />
             </select>
-            <VoiceInput value={placeFilter} onChange={setPlaceFilter} ariaLabel={t("allPlaces", lang)} placeholder={lang === "te" ? "ఊరు వెతకండి (కరీంనగర్...)" : "Filter by town (Karimnagar...)"} />
+            <VoiceInput value={placeFilter} onChange={setPlaceFilter} ariaLabel={t("allPlaces", lang)} placeholder={tr(lang, "ఊరు వెతకండి (కరీంనగర్...)", "Filter by town (Karimnagar...)")} />
           </div>
           <div className="grid grid-cols-2 gap-2">
             <button type="button" onClick={() => setSortBy("nearest")} className={`min-h-12 rounded-xl border-2 text-sm font-extrabold ${sortBy === "nearest" ? "border-primary bg-primary text-primary-foreground" : "border-border bg-secondary text-secondary-foreground"}`}>📍 {t("nearestFirst", lang)}</button>
@@ -224,9 +225,9 @@ function JobsPage() {
         </section>
 
         {loading ? (
-          <p className="py-10 text-center text-base font-bold text-muted-foreground">{lang === "te" ? "ఉద్యోగాలు వెతుకుతున్నాము..." : "Loading jobs..."}</p>
+          <p className="py-10 text-center text-base font-bold text-muted-foreground">{tr(lang, "ఉద్యోగాలు వెతుకుతున్నాము...", "Loading jobs...")}</p>
         ) : jobs.length === 0 ? (
-          <div className="surface-card space-y-2 rounded-3xl p-8 text-center"><p className="text-3xl">🏥</p><p className="text-lg font-extrabold text-foreground">{lang === "te" ? "ప్రస్తుతం ఈ ఫిల్టర్‌లో ఖాళీలు లేవు" : "No open jobs match right now"}</p></div>
+          <div className="surface-card space-y-2 rounded-3xl p-8 text-center"><p className="text-3xl">🏥</p><p className="text-lg font-extrabold text-foreground">{tr(lang, "ప్రస్తుతం ఈ ఫిల్టర్‌లో ఖాళీలు లేవు", "No open jobs match right now")}</p></div>
         ) : (
           <div className="space-y-4">
             {jobs.map((job) => {
@@ -249,7 +250,7 @@ function JobsPage() {
                   </div>
 
                   <div className="grid grid-cols-2 gap-2.5 rounded-2xl bg-background p-3.5 text-sm font-bold text-foreground">
-                    <div>₹{job.salaryMin.toLocaleString("en-IN")} – ₹{job.salaryMax.toLocaleString("en-IN")}<span className="text-xs font-medium text-muted-foreground">/{lang === "te" ? "నెల" : "mo"}</span></div>
+                    <div>₹{job.salaryMin.toLocaleString("en-IN")} – ₹{job.salaryMax.toLocaleString("en-IN")}<span className="text-xs font-medium text-muted-foreground">/{tr(lang, "నెల", "mo")}</span></div>
                     <div>{shiftLabel(job.shift, lang)}</div>
                     <div className="flex items-center gap-1.5"><MapPin className="size-4 shrink-0 text-primary" /><span className="truncate">{job.place}</span></div>
                     {job.lastDate && <div className="flex items-center gap-1.5"><Calendar className="size-4 shrink-0 text-employer" /><span>{job.lastDate}</span></div>}
@@ -259,25 +260,25 @@ function JobsPage() {
 
                   {status === "interested" ? (
                     <div className="space-y-2 rounded-2xl bg-employer-soft p-3">
-                      <p className="text-sm font-extrabold text-employer">🙋 {lang === "te" ? "ఈ ఆసుపత్రి మీపై ఆసక్తి చూపింది" : "This employer is interested in you"}</p>
-                      <Button type="button" disabled={proofPending || applyingId === job.id} onClick={() => void handleApplicationAction(job, "accept")} className="tap-target h-auto w-full whitespace-normal rounded-2xl bg-seeker px-5 py-3 text-lg font-extrabold text-seeker-foreground">{proofPending ? pendingLabel : (lang === "te" ? "✅ అంగీకరించండి — కాంటాక్ట్ చూడండి" : "✅ Accept — reveal contact")}</Button>
-                      <button type="button" onClick={() => void handleApplicationAction(job, "decline")} className="min-h-11 w-full rounded-xl border-2 border-border bg-card text-sm font-bold text-muted-foreground">{lang === "te" ? "వద్దు" : "Decline"}</button>
+                      <p className="text-sm font-extrabold text-employer">🙋 {tr(lang, "ఈ ఆసుపత్రి మీపై ఆసక్తి చూపింది", "This employer is interested in you")}</p>
+                      <Button type="button" disabled={proofPending || applyingId === job.id} onClick={() => void handleApplicationAction(job, "accept")} className="tap-target h-auto w-full whitespace-normal rounded-2xl bg-seeker px-5 py-3 text-lg font-extrabold text-seeker-foreground">{proofPending ? pendingLabel : (tr(lang, "✅ అంగీకరించండి — కాంటాక్ట్ చూడండి", "✅ Accept — reveal contact"))}</Button>
+                      <button type="button" onClick={() => void handleApplicationAction(job, "decline")} className="min-h-11 w-full rounded-xl border-2 border-border bg-card text-sm font-bold text-muted-foreground">{tr(lang, "వద్దు", "Decline")}</button>
                     </div>
                   ) : status === "shortlisted" && job.employerPhone ? (
                     <div className="space-y-3 rounded-2xl border border-seeker-border bg-seeker-soft p-3">
-                      <p className="flex items-center gap-2 text-base font-extrabold text-seeker"><CheckCircle2 className="size-5" />{lang === "te" ? "మ్యాచ్ అయింది" : "Matched"}</p>
+                      <p className="flex items-center gap-2 text-base font-extrabold text-seeker"><CheckCircle2 className="size-5" />{tr(lang, "మ్యాచ్ అయింది", "Matched")}</p>
                       <p className="text-lg font-extrabold text-foreground">{job.employerName}</p>
                       <ContactButtons phone={job.employerPhone} whatsappText={`Namaste ${job.employerName}, regarding ${job.jobCode} on Bharose Jobs · Health.`} />
                       {job.applicationId && <ChatPanel sourceType="application" sourceId={job.applicationId} />}
-                      <button type="button" onClick={() => void handleApplicationAction(job, "decline")} className="min-h-10 text-xs font-bold text-muted-foreground underline">{lang === "te" ? "తిరస్కరించండి" : "Decline match"}</button>
+                      <button type="button" onClick={() => void handleApplicationAction(job, "decline")} className="min-h-10 text-xs font-bold text-muted-foreground underline">{tr(lang, "తిరస్కరించండి", "Decline match")}</button>
                     </div>
                   ) : (
                     <div className="space-y-2.5">
                       <Button type="button" disabled={proofPending || status === "applied" || applyingId === job.id} onClick={() => void handleApply(job)} className={`tap-target h-auto whitespace-normal flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-3 text-lg font-extrabold ${status === "applied" ? "border-2 border-seeker-border bg-seeker-soft text-seeker" : "bg-seeker text-seeker-foreground"}`}>
-                        {proofPending ? pendingLabel : status === "applied" ? <><CheckCircle2 className="size-5" /><span>{lang === "te" ? "దరఖాస్తు అయింది — షార్ట్‌లిస్ట్ కోసం వేచి ఉండండి" : "Applied — waiting for shortlist"}</span></> : <span>{t("applyNow", lang)}</span>}
+                        {proofPending ? pendingLabel : status === "applied" ? <><CheckCircle2 className="size-5" /><span>{tr(lang, "దరఖాస్తు అయింది — షార్ట్‌లిస్ట్ కోసం వేచి ఉండండి", "Applied — waiting for shortlist")}</span></> : <span>{t("applyNow", lang)}</span>}
                       </Button>
-                      {status === "applied" && <button type="button" onClick={() => void handleApplicationAction(job, "decline")} className="min-h-10 w-full text-xs font-bold text-muted-foreground underline">{lang === "te" ? "దరఖాస్తు వెనక్కి తీసుకోండి" : "Withdraw application"}</button>}
-                      {!status && <p className="flex items-center justify-center gap-1.5 text-center text-xs font-bold text-muted-foreground"><Lock className="size-3.5" />{lang === "te" ? "ఆసుపత్రి షార్ట్‌లిస్ట్ చేస్తేనే కాంటాక్ట్" : "Contact unlocks only after shortlist"}</p>}
+                      {status === "applied" && <button type="button" onClick={() => void handleApplicationAction(job, "decline")} className="min-h-10 w-full text-xs font-bold text-muted-foreground underline">{tr(lang, "దరఖాస్తు వెనక్కి తీసుకోండి", "Withdraw application")}</button>}
+                      {!status && <p className="flex items-center justify-center gap-1.5 text-center text-xs font-bold text-muted-foreground"><Lock className="size-3.5" />{tr(lang, "ఆసుపత్రి షార్ట్‌లిస్ట్ చేస్తేనే కాంటాక్ట్", "Contact unlocks only after shortlist")}</p>}
                     </div>
                   )}
                 </article>

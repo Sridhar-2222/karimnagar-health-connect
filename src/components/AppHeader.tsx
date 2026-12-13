@@ -1,10 +1,12 @@
 import { Link } from "@tanstack/react-router";
 import { Volume2, VolumeX, IdCard } from "lucide-react";
 import { useApp } from "@/lib/app-context";
-import { t } from "@/lib/i18n";
+import { LANGS, type Lang } from "@/lib/domain";
+import { t, tr } from "@/lib/i18n";
+import { BRAND } from "@/lib/sectors";
 
 export function AppHeader({ pageKey }: { pageKey: string }) {
-  const { lang, toggleLang, speaking, toggleSpeakPage, member } = useApp();
+  const { lang, setLang, speaking, toggleSpeakPage, member } = useApp();
 
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur">
@@ -12,15 +14,15 @@ export function AppHeader({ pageKey }: { pageKey: string }) {
         <Link to="/" className="flex min-w-0 items-center gap-2.5">
           <img
             src="/icon-192.png"
-            alt="Bharose Jobs"
+            alt={tr(lang, BRAND.te, BRAND.en)}
             className="size-11 shrink-0 rounded-xl border border-border object-cover"
           />
           <div className="min-w-0 leading-tight">
             <span className="block truncate font-display text-base font-extrabold text-foreground sm:text-lg">
-              Bharose Jobs
+              {lang === "hi" ? BRAND.hi : BRAND.en}
             </span>
             <span className="block truncate text-xs font-semibold text-primary">
-              {lang === "te" ? "ఆరోగ్యం · కరీంనగర్" : "Health · Karimnagar"}
+              {tr(lang, "ఆరోగ్యం · కరీంనగర్", "Health · Karimnagar")}
             </span>
           </div>
         </Link>
@@ -42,14 +44,21 @@ export function AppHeader({ pageKey }: { pageKey: string }) {
             </span>
           </button>
 
-          <button
-            type="button"
-            onClick={toggleLang}
-            aria-label="Toggle Telugu and English"
-            className="flex h-12 items-center rounded-xl border-2 border-border bg-background px-3 text-sm font-extrabold text-foreground hover:border-primary"
-          >
-            {lang === "te" ? "EN" : "తెలుగు"}
-          </button>
+          <label className="relative flex h-12 items-center rounded-xl border-2 border-border bg-background px-2 text-sm font-extrabold text-foreground focus-within:border-primary">
+            <span className="sr-only">Language / భాష / भाषा</span>
+            <select
+              value={lang}
+              onChange={(event) => setLang(event.target.value as Lang)}
+              aria-label="Language / భాష / भाषा"
+              className="h-full appearance-none bg-transparent px-1 text-sm font-extrabold text-foreground focus:outline-none"
+            >
+              {LANGS.map((l) => (
+                <option key={l.code} value={l.code}>
+                  {l.label}
+                </option>
+              ))}
+            </select>
+          </label>
 
           {member && (
             <Link

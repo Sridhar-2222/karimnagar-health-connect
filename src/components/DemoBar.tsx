@@ -1,4 +1,5 @@
 import { useApp } from "@/lib/app-context";
+import { tr } from "@/lib/i18n";
 
 export function DemoBar() {
   const { isPreview, demoMode, setDemoMode, demoRole, setDemoRole, lang } = useApp();
@@ -13,12 +14,8 @@ export function DemoBar() {
           </span>
           <span className="font-medium text-muted-foreground">
             {demoMode
-              ? lang === "te"
-                ? "నమూనా డేటా (లైవ్‌లో కనిపించదు)"
-                : "Sample data only (hidden in production)"
-              : lang === "te"
-                ? "లైవ్ డేటాబేస్"
-                : "Live database"}
+              ? tr(lang, "నమూనా డేటా (లైవ్‌లో కనిపించదు)", "Sample data only (hidden in production)")
+              : tr(lang, "లైవ్ డేటాబేస్", "Live database")}
           </span>
         </div>
 

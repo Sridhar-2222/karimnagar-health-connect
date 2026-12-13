@@ -1,8 +1,9 @@
+import { LANGS } from "@/lib/domain";
 import * as React from "react";
 import { Mic, MicOff } from "lucide-react";
 import { toast } from "sonner";
 import { useApp } from "@/lib/app-context";
-import { t } from "@/lib/i18n";
+import { t, tr } from "@/lib/i18n";
 
 interface SpeechRecognitionLike {
   lang: string;
@@ -64,14 +65,12 @@ export function VoiceInput({
     const Ctor = win.SpeechRecognition ?? win.webkitSpeechRecognition;
     if (!Ctor) {
       toast.info(
-        lang === "te"
-          ? "ఈ బ్రౌజర్‌లో వాయిస్ టైపింగ్ అందుబాటులో లేదు. దయచేసి టైప్ చేయండి."
-          : "Voice input is not supported in this browser. Please type.",
+        tr(lang, "ఈ బ్రౌజర్‌లో వాయిస్ టైపింగ్ అందుబాటులో లేదు. దయచేసి టైప్ చేయండి.", "Voice input is not supported in this browser. Please type."),
       );
       return;
     }
     const rec = new Ctor();
-    rec.lang = lang === "te" ? "te-IN" : "en-IN";
+    rec.lang = LANGS.find((l) => l.code === lang)?.speech ?? "en-IN";
     rec.interimResults = false;
     rec.maxAlternatives = 1;
     rec.onresult = (event) => {
@@ -82,7 +81,7 @@ export function VoiceInput({
     };
     rec.onerror = () => {
       setListening(false);
-      toast.error(lang === "te" ? "మళ్ళీ మైక్ నొక్కి మాట్లాడండి" : "Could not hear clearly. Try again.");
+      toast.error(tr(lang, "మళ్ళీ మైక్ నొక్కి మాట్లాడండి", "Could not hear clearly. Try again."));
     };
     rec.onend = () => setListening(false);
     recognitionRef.current = rec;

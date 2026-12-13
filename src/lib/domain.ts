@@ -1,4 +1,16 @@
-export type Lang = "te" | "en";
+import { ROLE_HI } from "./i18n-hi";
+export type Lang = "te" | "en" | "hi";
+
+/** Owner, 13 Dec 2026: Telugu, English and Hindi. */
+export const LANGS: readonly { code: Lang; label: string; speech: string }[] = [
+  { code: "te", label: "తెలుగు", speech: "te-IN" },
+  { code: "en", label: "English", speech: "en-IN" },
+  { code: "hi", label: "हिन्दी", speech: "hi-IN" },
+];
+
+export function isLang(value: unknown): value is Lang {
+  return value === "te" || value === "en" || value === "hi";
+}
 export type MemberRole = "employer" | "seeker";
 export type JobShift = "day" | "night" | "rotating";
 export type JobStatus = "open" | "filled" | "closed";
@@ -13,7 +25,11 @@ export interface JobRoleOption {
   nameTe: string;
   icon: string;
   featured?: boolean;
+  /** Jobs a hospital needs that are not health work; shown only behind a closed box / dropdown group. */
+  kind?: RoleKind;
 }
+
+export type RoleKind = "service" | "marketing";
 
 export const JOB_ROLES: readonly JobRoleOption[] = [
   { id: "staff_nurse_female", codePrefix: "NU", nameEn: "Staff nurse (female)", nameTe: "స్టాఫ్ నర్స్ (మహిళ)", icon: "👩‍⚕️", featured: true },
@@ -53,6 +69,16 @@ export const JOB_ROLES: readonly JobRoleOption[] = [
   { id: "apprentice", codePrefix: "AP", nameEn: "Apprentice", nameTe: "అప్రెంటిస్", icon: "🎓" },
   { id: "helper_trainee", codePrefix: "TR", nameEn: "Helper / trainee", nameTe: "హెల్పర్ / ట్రైనీ", icon: "🙋" },
   { id: "support_staff", codePrefix: "SU", nameEn: "Support staff", nameTe: "సపోర్ట్ సిబ్బంది", icon: "🤝" },
+  // Owner, 13 Dec 2026: services a hospital needs although they are not health jobs (permanent or emergency),
+  // and hospital marketing / referral jobs. Shown only inside a closed box or dropdown group.
+  { id: "ac_technician", codePrefix: "AC", nameEn: "AC repair technician", nameTe: "ఏసీ రిపేర్ టెక్నీషియన్", icon: "❄️", kind: "service" },
+  { id: "electrician", codePrefix: "EL", nameEn: "Electrician", nameTe: "ఎలక్ట్రీషియన్", icon: "💡", kind: "service" },
+  { id: "plumber", codePrefix: "PL", nameEn: "Plumber", nameTe: "ప్లంబర్", icon: "🚰", kind: "service" },
+  { id: "carpenter", codePrefix: "CP", nameEn: "Carpenter", nameTe: "కార్పెంటర్", icon: "🪚", kind: "service" },
+  { id: "generator_lift_operator", codePrefix: "GL", nameEn: "Generator / lift operator", nameTe: "జనరేటర్ / లిఫ్ట్ ఆపరేటర్", icon: "⚙️", kind: "service" },
+  { id: "babysitter_doctor_family", codePrefix: "BS", nameEn: "Babysitter for doctors' families", nameTe: "డాక్టర్ల కుటుంబాలకు బేబీ సిట్టర్", icon: "🍼", kind: "service" },
+  { id: "marketing", codePrefix: "MK", nameEn: "Marketing", nameTe: "మార్కెటింగ్", icon: "📣", kind: "marketing" },
+  { id: "referral", codePrefix: "RF", nameEn: "Referrals", nameTe: "రిఫరల్స్", icon: "🤝", kind: "marketing" },
   { id: "other", codePrefix: "HC", nameEn: "Other", nameTe: "ఇతర హాస్పిటల్ పని", icon: "➕" },
 ];
 
@@ -62,7 +88,9 @@ export function getJobRole(id: string): JobRoleOption {
 
 export function getRoleLabel(id: string, lang: Lang): string {
   const role = getJobRole(id);
-  return lang === "te" ? role.nameTe : role.nameEn;
+  if (lang === "te") return role.nameTe;
+  if (lang === "hi") return ROLE_HI[role.id] ?? role.nameEn;
+  return role.nameEn;
 }
 
 export interface KarimnagarPlace {
@@ -419,3 +447,8 @@ export interface AdminDashboardData {
   jobs: Array<JobListing & { applicantCount: number }>;
   members: MemberProfile[];
 }
+
+/** Health roles (shown openly), then the closed groups. */
+export const MAIN_ROLES = JOB_ROLES.filter((r) => !r.kind);
+export const SERVICE_ROLES = JOB_ROLES.filter((r) => r.kind === "service");
+export const MARKETING_ROLES = JOB_ROLES.filter((r) => r.kind === "marketing");

@@ -1,4 +1,5 @@
-import type { Lang } from "./domain";
+import { LANGS, isLang, type Lang } from "./domain";
+import { HI } from "./i18n-hi";
 
 const DEVICE_KEY_STORAGE = "bharosearch_device_key_v1";
 const LANG_STORAGE = "bharosearch_lang_v1";
@@ -19,7 +20,8 @@ export function getOrCreateDeviceKey(): string {
 
 export function readStoredLang(): Lang {
   if (typeof window === "undefined") return "te";
-  return window.localStorage.getItem(LANG_STORAGE) === "en" ? "en" : "te";
+  const stored = window.localStorage.getItem(LANG_STORAGE);
+  return isLang(stored) ? stored : "te";
 }
 
 export function saveStoredLang(lang: Lang): void {
@@ -46,16 +48,18 @@ export function speakAloud(textTe: string, textEn: string, lang: Lang, onEnd: ()
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return false;
   window.speechSynthesis.cancel();
   const voices = window.speechSynthesis.getVoices();
-  const teluguVoice = voices.find((v) => v.lang.toLowerCase().startsWith("te"));
   const englishVoice =
     voices.find((v) => v.lang.toLowerCase() === "en-in") ??
     voices.find((v) => v.lang.toLowerCase().startsWith("en"));
-
-  const useTelugu = lang === "te" && (teluguVoice != null || voices.length === 0);
-  const utterance = new SpeechSynthesisUtterance(useTelugu ? textTe : textEn);
-  utterance.lang = useTelugu ? "te-IN" : "en-IN";
-  if (useTelugu && teluguVoice) utterance.voice = teluguVoice;
-  else if (!useTelugu && englishVoice) utterance.voice = englishVoice;
+  const own =
+    lang === "te" ? textTe : lang === "hi" ? HI[textEn] : undefined;
+  const ownVoice = voices.find((v) => v.lang.toLowerCase().startsWith(lang));
+  // Speak in the chosen language when the phone has that voice (or has not listed voices yet); otherwise English.
+  const useOwn = lang !== "en" && own != null && (ownVoice != null || voices.length === 0);
+  const utterance = new SpeechSynthesisUtterance(useOwn ? own : textEn);
+  utterance.lang = useOwn ? (LANGS.find((l) => l.code === lang)?.speech ?? "en-IN") : "en-IN";
+  if (useOwn && ownVoice) utterance.voice = ownVoice;
+  else if (!useOwn && englishVoice) utterance.voice = englishVoice;
   utterance.rate = 0.92;
   utterance.onend = onEnd;
   utterance.onerror = onEnd;

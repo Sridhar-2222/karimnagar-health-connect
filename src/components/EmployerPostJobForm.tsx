@@ -6,7 +6,8 @@ import { VoiceInput } from "./VoiceInput";
 import { PlacePicker } from "./PlacePicker";
 import { useApp } from "@/lib/app-context";
 import { JOB_ROLES, type JobShift } from "@/lib/domain";
-import { shiftLabel, t } from "@/lib/i18n";
+import { shiftLabel, t, tr } from "@/lib/i18n";
+import { RoleOptions } from "@/components/RoleOptions";
 import { createJob } from "@/lib/bharosearch.functions";
 
 interface EmployerPostJobFormProps {
@@ -33,17 +34,17 @@ export function EmployerPostJobForm({ defaultPlace, onPosted }: EmployerPostJobF
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (demoMode) {
-      toast.info(lang === "te" ? "నిజంగా పోస్ట్ చేయడానికి DEMO ఆఫ్ చేయండి" : "Turn DEMO off to post a live job.");
+      toast.info(tr(lang, "నిజంగా పోస్ట్ చేయడానికి DEMO ఆఫ్ చేయండి", "Turn DEMO off to post a live job."));
       return;
     }
     const minVal = Number(salaryMin);
     const maxVal = Number(salaryMax);
     if (Number.isNaN(minVal) || Number.isNaN(maxVal) || minVal < 0 || maxVal < minVal) {
-      toast.error(lang === "te" ? "సరైన జీతం నమోదు చేయండి" : "Enter a valid salary range (max ≥ min).");
+      toast.error(tr(lang, "సరైన జీతం నమోదు చేయండి", "Enter a valid salary range (max ≥ min)."));
       return;
     }
     if (!place.trim()) {
-      toast.error(lang === "te" ? "ఊరు / పట్టణం నమోదు చేయండి" : "Enter the Karimnagar place.");
+      toast.error(tr(lang, "ఊరు / పట్టణం నమోదు చేయండి", "Enter the Karimnagar place."));
       return;
     }
     setSubmitting(true);
@@ -80,7 +81,7 @@ export function EmployerPostJobForm({ defaultPlace, onPosted }: EmployerPostJobF
     <form onSubmit={handleSubmit} className="surface-card space-y-5 rounded-3xl p-5">
       <div className="space-y-2">
         <label htmlFor="post-role" className="block text-base font-extrabold text-foreground">
-          {lang === "te" ? "ఉద్యోగం రకం" : "Job title"} *
+          {tr(lang, "ఉద్యోగం రకం", "Job title")} *
         </label>
         <select
           id="post-role"
@@ -88,18 +89,14 @@ export function EmployerPostJobForm({ defaultPlace, onPosted }: EmployerPostJobF
           onChange={(e) => setRoleId(e.target.value)}
           className="tap-target w-full rounded-xl border-2 border-input bg-card px-4 text-lg font-bold text-foreground focus:border-primary focus:outline-none"
         >
-          {JOB_ROLES.map((r) => (
-            <option key={r.id} value={r.id}>
-              {r.icon} {lang === "te" ? r.nameTe : r.nameEn}
-            </option>
-          ))}
+          <RoleOptions lang={lang} />
         </select>
       </div>
 
       {roleId === "other" && (
         <div className="space-y-2">
           <label htmlFor="post-custom" className="block text-base font-extrabold text-foreground">
-            {lang === "te" ? "ఉద్యోగం పేరు" : "Specify job title"}
+            {tr(lang, "ఉద్యోగం పేరు", "Specify job title")}
           </label>
           <VoiceInput id="post-custom" value={customTitle} onChange={setCustomTitle} required />
         </div>
@@ -166,13 +163,13 @@ export function EmployerPostJobForm({ defaultPlace, onPosted }: EmployerPostJobF
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <label htmlFor="post-exp" className="block text-base font-extrabold text-foreground">
-            {lang === "te" ? "అనుభవం" : "Experience"}
+            {tr(lang, "అనుభవం", "Experience")}
           </label>
           <VoiceInput
             id="post-exp"
             value={experience}
             onChange={setExperience}
-            placeholder={lang === "te" ? "ఉదా: 1-2 సంవత్సరాలు / ఫ్రెషర్" : "e.g. 1-2 years / Fresher"}
+            placeholder={tr(lang, "ఉదా: 1-2 సంవత్సరాలు / ఫ్రెషర్", "e.g. 1-2 years / Fresher")}
           />
         </div>
         <div className="space-y-2">
@@ -183,7 +180,7 @@ export function EmployerPostJobForm({ defaultPlace, onPosted }: EmployerPostJobF
             id="post-qual"
             value={qualification}
             onChange={setQualification}
-            placeholder={lang === "te" ? "ఉదా: GNM / D.Pharm / DMLT" : "e.g. GNM / D.Pharm / DMLT"}
+            placeholder={tr(lang, "ఉదా: GNM / D.Pharm / DMLT", "e.g. GNM / D.Pharm / DMLT")}
           />
         </div>
       </div>
@@ -213,7 +210,7 @@ export function EmployerPostJobForm({ defaultPlace, onPosted }: EmployerPostJobF
         disabled={submitting}
         className="tap-target w-full rounded-2xl bg-employer px-6 text-xl font-extrabold text-employer-foreground transition-opacity disabled:opacity-60"
       >
-        {submitting ? (lang === "te" ? "పోస్ట్ అవుతోంది..." : "Posting...") : t("postJobSubmit", lang)}
+        {submitting ? (tr(lang, "పోస్ట్ అవుతోంది...", "Posting...")) : t("postJobSubmit", lang)}
       </button>
     </form>
   );

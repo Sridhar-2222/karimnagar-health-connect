@@ -7,7 +7,8 @@ import { WhatsAppProofBadge } from "@/components/WhatsAppProofBadge";
 import { useApp } from "@/lib/app-context";
 import { isProfileComplete } from "@/lib/domain";
 import { HealthCircles } from "@/components/HealthCircles";
-import { t } from "@/lib/i18n";
+import { MarketingBox, ServicesBox } from "@/components/MoreJobsBoxes";
+import { t, tr } from "@/lib/i18n";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -64,10 +65,10 @@ function HomePage() {
             </div>
             <div className="mt-4 space-y-1">
               <h2 className="text-2xl font-extrabold leading-snug text-foreground">
-                {lang === "te" ? "ఉద్యోగం కావాలి" : "I want a job"}
+                {tr(lang, "ఉద్యోగం కావాలి", "I want a job")}
               </h2>
               <p className="text-sm font-bold text-seeker">
-                {lang === "te" ? "I want a job" : "ఉద్యోగం కావాలి"}
+                {lang === "en" ? "ఉద్యోగం కావాలి" : "I want a job"}
               </p>
               <p className="text-xs font-medium text-muted-foreground">{t("wantJobSub", lang)}</p>
             </div>
@@ -86,10 +87,10 @@ function HomePage() {
             </div>
             <div className="mt-4 space-y-1">
               <h2 className="text-2xl font-extrabold leading-snug text-foreground">
-                {lang === "te" ? "సిబ్బంది కావాలి" : "I need staff"}
+                {tr(lang, "సిబ్బంది కావాలి", "I need staff")}
               </h2>
               <p className="text-sm font-bold text-employer">
-                {lang === "te" ? "I need staff" : "సిబ్బంది కావాలి"}
+                {lang === "en" ? "సిబ్బంది కావాలి" : "I need staff"}
               </p>
               <p className="text-xs font-medium text-muted-foreground">{t("needStaffSub", lang)}</p>
             </div>
@@ -102,7 +103,7 @@ function HomePage() {
             <div className="flex items-center gap-4">
               <span className="text-5xl" aria-hidden="true">⚡</span>
               <div>
-                <h2 className="text-2xl font-extrabold text-foreground">{lang === "te" ? "ఈరోజు / అర్జెంట్ షిఫ్టులు" : "Today / Urgent shifts"}</h2>
+                <h2 className="text-2xl font-extrabold text-foreground">{tr(lang, "ఈరోజు / అర్జెంట్ షిఫ్టులు", "Today / Urgent shifts")}</h2>
                 <p className="text-sm font-bold text-employer">{lang === "te" ? "🚨 Urgent need · 🟢 Available today" : "🚨 అర్జెంట్ సిబ్బంది · 🟢 ఈరోజు అందుబాటులో"}</p>
               </div>
             </div>
@@ -137,6 +138,8 @@ function HomePage() {
         )}
 
         <HealthCircles lang={lang} />
+        <ServicesBox lang={lang} />
+        <MarketingBox lang={lang} />
       </main>
     </>
   );

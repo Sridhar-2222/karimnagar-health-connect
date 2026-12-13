@@ -17,7 +17,7 @@ export type Sector = {
   enabled: boolean;
 };
 
-export const BRAND = { en: "Bharose Jobs", te: "భరోసే ఉద్యోగాలు" } as const;
+export const BRAND = { en: "Bharose Jobs", te: "భరోసే ఉద్యోగాలు", hi: "भरोसे जॉब्स" } as const;
 
 export const SECTORS: readonly Sector[] = [
   {

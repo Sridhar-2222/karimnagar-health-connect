@@ -1,4 +1,5 @@
 import * as React from "react";
+import { tr } from "@/lib/i18n";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import {
@@ -11,7 +12,7 @@ import {
   stopSpeaking,
   subscribeBrowserPush,
 } from "./client-session";
-import { isPreviewHostname, type Lang, type MemberProfile, type MemberRole } from "./domain";
+import { LANGS, isPreviewHostname, type Lang, type MemberProfile, type MemberRole } from "./domain";
 import { PAGE_AUDIO_HELP } from "./i18n";
 import { getSessionMember, getVapidConfig, savePushSubscription } from "./bharosearch.functions";
 import { DEMO_EMPLOYER, DEMO_SEEKER } from "./demo-data";
@@ -42,6 +43,11 @@ const AppContext = React.createContext<AppContextValue | null>(null);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLangState] = React.useState<Lang>("te");
+
+  React.useEffect(() => {
+    if (typeof document === "undefined") return;
+    document.documentElement.lang = lang;
+  }, [lang]);
   const [deviceKey, setDeviceKey] = React.useState("");
   const [realMember, setRealMember] = React.useState<MemberProfile | null>(null);
   const [loadingSession, setLoadingSession] = React.useState(true);
@@ -97,7 +103,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const toggleLang = React.useCallback(() => {
-    setLang(lang === "te" ? "en" : "te");
+    const order = LANGS.map((l) => l.code);
+    setLang(order[(order.indexOf(lang) + 1) % order.length]!);
   }, [lang, setLang]);
 
   const setDemoMode = React.useCallback(
@@ -121,7 +128,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const started = speakAloud(script.te, script.en, lang, () => setSpeaking(false));
       if (!started) {
         setSpeaking(false);
-        toast.error(lang === "te" ? "ఈ ఫోన్‌లో వాయిస్ అందుబాటులో లేదు" : "Audio read-aloud is not supported on this browser.");
+        toast.error(tr(lang, "ఈ ఫోన్‌లో వాయిస్ అందుబాటులో లేదు", "Audio read-aloud is not supported on this browser."));
       }
     },
     [lang, speaking],
@@ -130,26 +137,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const enablePushAlerts = React.useCallback(async () => {
     if (demoMode) {
       setPushEnabled(true);
-      toast.success(lang === "te" ? "డెమో అలర్ట్ ఆన్ అయింది" : "Demo alerts enabled");
+      toast.success(tr(lang, "డెమో అలర్ట్ ఆన్ అయింది", "Demo alerts enabled"));
       return;
     }
     if (!vapidPublicKey) {
       toast.info(
-        lang === "te"
-          ? "పుష్ అలర్ట్‌లు త్వరలో సిద్ధమవుతాయి (VAPID కీస్ అవసరం)"
-          : "Push alerts need VAPID keys in Project Settings → Secrets.",
+        tr(lang, "పుష్ అలర్ట్‌లు త్వరలో సిద్ధమవుతాయి (VAPID కీస్ అవసరం)", "Push alerts need VAPID keys in Project Settings → Secrets."),
       );
       return;
     }
     if (!deviceKey || !realMember) {
-      toast.error(lang === "te" ? "ముందుగా చేరండి" : "Please join first.");
+      toast.error(tr(lang, "ముందుగా చేరండి", "Please join first."));
       return;
     }
     try {
       const sub = await subscribeBrowserPush(vapidPublicKey);
       await savePushFn({ data: { deviceKey, ...sub } });
       setPushEnabled(true);
-      toast.success(lang === "te" ? "🔔 ఉచిత అలర్ట్‌లు ఆన్ అయ్యాయి!" : "🔔 Free notifications turned on!");
+      toast.success(tr(lang, "🔔 ఉచిత అలర్ట్‌లు ఆన్ అయ్యాయి!", "🔔 Free notifications turned on!"));
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Could not enable alerts";
       toast.error(msg);
