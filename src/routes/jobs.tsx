@@ -16,6 +16,7 @@ import { circleLabel, getHealthCircle, inCircle } from "@/lib/health-circles";
 import { Button } from "@/components/ui/button";
 import { WhatsAppProofBadge } from "@/components/WhatsAppProofBadge";
 import { RoleOptions } from "@/components/RoleOptions";
+import { WhatsAppHelp } from "@/components/WhatsAppHelp";
 import { canSubmitSeekerProof } from "@/lib/whatsapp-profile";
 
 export const Route = createFileRoute("/jobs")({
@@ -286,6 +287,7 @@ function JobsPage() {
             })}
           </div>
         )}
+        <WhatsAppHelp lang={lang} />
       </main>
     </>
   );

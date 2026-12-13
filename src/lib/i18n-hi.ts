@@ -92,6 +92,7 @@ export const HI: Record<string, string> = {
   "Nearest first": "पास वाले पहले",
   "Newest first": "नए पहले",
   "All roles": "सभी प्रकार",
+  "Need help? Ask on WhatsApp": "मदद चाहिए? WhatsApp पर पूछें",
   "All places": "सभी जगह",
   "All titles": "सभी पद",
   Clear: "हटाएँ",
