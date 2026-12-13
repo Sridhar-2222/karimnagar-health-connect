@@ -27,8 +27,8 @@ export function RoleOptions({ lang }: { lang: Lang }) {
       <optgroup
         label={tr(
           lang,
-          "హాస్పిటల్ మార్కెటింగ్, ఆసుపత్రి & ఫార్మసీ రిఫరల్ ఉద్యోగాలు",
-          "Hospital marketing, hospital and pharmacy referral jobs",
+          "మార్కెటింగ్ & రిఫరల్స్",
+          "Marketing & Referrals",
         )}
       >
         {MARKETING_ROLES.map((r) => (

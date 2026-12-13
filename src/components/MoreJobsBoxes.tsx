@@ -17,18 +17,26 @@ function Box({
   sub,
   roles,
   to,
+  highlight,
 }: {
   lang: Lang;
   title: string;
   sub?: string;
   roles: readonly JobRoleOption[];
   to: "/jobs" | "/urgent";
+  highlight?: boolean;
 }) {
   return (
     <details className="group rounded-2xl border-2 border-border bg-card">
       <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
         <span>
-          <span className="block text-base font-extrabold leading-snug text-foreground">
+          <span
+            className={
+              highlight
+                ? "block text-2xl font-black uppercase leading-tight tracking-wide text-primary"
+                : "block text-base font-extrabold leading-snug text-foreground"
+            }
+          >
             {title}
           </span>
           {sub && <span className="block text-xs font-bold text-muted-foreground">{sub}</span>}
@@ -97,10 +105,12 @@ export function MarketingBox({ lang }: { lang: Lang }) {
       lang={lang}
       to="/jobs"
       roles={MARKETING_ROLES}
-      title={tr(
+      highlight
+      title={tr(lang, "మార్కెటింగ్ & రిఫరల్స్", "Marketing & Referrals")}
+      sub={tr(
         lang,
-        "హాస్పిటల్ మార్కెటింగ్, ఆసుపత్రి & ఫార్మసీ రిఫరల్ ఉద్యోగాలు",
-        "Hospital marketing, hospital and pharmacy referral jobs",
+        "ఆసుపత్రులు · ఫార్మసీలు · ల్యాబ్‌లు · డయాగ్నస్టిక్స్",
+        "Hospitals · Pharmacies · Labs · Diagnostics",
       )}
     />
   );

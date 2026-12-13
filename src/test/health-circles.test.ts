@@ -62,11 +62,7 @@ describe("Jobs hospitals need that are not health work (owner, 13 Dec)", () => {
       "generator_lift_operator",
       "babysitter_doctor_family",
     ]);
-    expect(MARKETING_ROLES.map((r) => r.id)).toEqual([
-      "hospital_marketing",
-      "hospital_referral",
-      "pharmacy_referral",
-    ]);
+    expect(MARKETING_ROLES.map((r) => r.id)).toEqual(["marketing", "referral"]);
     const circled = new Set(HEALTH_CIRCLES.flatMap((c) => c.roles));
     for (const r of [...SERVICE_ROLES, ...MARKETING_ROLES]) expect(circled.has(r.id)).toBe(false);
     expect(MAIN_ROLES.length + SERVICE_ROLES.length + MARKETING_ROLES.length).toBe(

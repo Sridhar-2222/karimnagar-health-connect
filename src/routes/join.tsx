@@ -379,7 +379,7 @@ function JoinPage() {
                         <>
                           {chips(MAIN_ROLES)}
                           {extra(tr(lang, "ఆసుపత్రులకు కావాల్సిన ఇతర సేవలు (ఏసీ, ఎలక్ట్రీషియన్, ప్లంబర్…)", "Other services hospitals need (AC, electrician, plumber…)"), SERVICE_ROLES)}
-                          {extra(tr(lang, "హాస్పిటల్ మార్కెటింగ్, ఆసుపత్రి & ఫార్మసీ రిఫరల్ ఉద్యోగాలు", "Hospital marketing, hospital and pharmacy referral jobs"), MARKETING_ROLES)}
+                          {extra(tr(lang, "మార్కెటింగ్ & రిఫరల్స్", "Marketing & Referrals"), MARKETING_ROLES)}
                         </>
                       );
                     })()}

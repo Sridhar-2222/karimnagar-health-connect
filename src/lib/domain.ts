@@ -77,9 +77,8 @@ export const JOB_ROLES: readonly JobRoleOption[] = [
   { id: "carpenter", codePrefix: "CP", nameEn: "Carpenter", nameTe: "కార్పెంటర్", icon: "🪚", kind: "service" },
   { id: "generator_lift_operator", codePrefix: "GL", nameEn: "Generator / lift operator", nameTe: "జనరేటర్ / లిఫ్ట్ ఆపరేటర్", icon: "⚙️", kind: "service" },
   { id: "babysitter_doctor_family", codePrefix: "BS", nameEn: "Babysitter for doctors' families", nameTe: "డాక్టర్ల కుటుంబాలకు బేబీ సిట్టర్", icon: "🍼", kind: "service" },
-  { id: "hospital_marketing", codePrefix: "MK", nameEn: "Hospital marketing", nameTe: "హాస్పిటల్ మార్కెటింగ్", icon: "📣", kind: "marketing" },
-  { id: "hospital_referral", codePrefix: "RH", nameEn: "Hospital referral", nameTe: "హాస్పిటల్ రిఫరల్", icon: "🤝", kind: "marketing" },
-  { id: "pharmacy_referral", codePrefix: "RP", nameEn: "Pharmacy referral", nameTe: "ఫార్మసీ రిఫరల్", icon: "🔗", kind: "marketing" },
+  { id: "marketing", codePrefix: "MK", nameEn: "Marketing", nameTe: "మార్కెటింగ్", icon: "📣", kind: "marketing" },
+  { id: "referral", codePrefix: "RF", nameEn: "Referrals", nameTe: "రిఫరల్స్", icon: "🤝", kind: "marketing" },
   { id: "other", codePrefix: "HC", nameEn: "Other", nameTe: "ఇతర హాస్పిటల్ పని", icon: "➕" },
 ];
 
