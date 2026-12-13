@@ -7,7 +7,6 @@ export const HI: Record<string, string> = {
   "Health · Karimnagar": "स्वास्थ्य · करीमनगर",
   "Health Job Connect": "हेल्थ जॉब कनेक्ट",
   "Karimnagar District · Hospital & Pharmacy Jobs": "करीमनगर ज़िला · अस्पताल और फ़ार्मेसी नौकरियाँ",
-  "Karimnagar Health Jobs": "करीमनगर अस्पताल नौकरियाँ",
   "I want a job": "मुझे नौकरी चाहिए",
   "Nurse · Pharmacist · Lab · Doctor · Staff": "नर्स · फ़ार्मासिस्ट · लैब · डॉक्टर · स्टाफ़",
   "I need staff": "मुझे स्टाफ़ चाहिए",

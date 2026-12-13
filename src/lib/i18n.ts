@@ -11,7 +11,7 @@ export function tr(lang: Lang, te: string, en: string): string {
 export const COPY = {
   appName: { te: "భరోసే హెల్త్ జాబ్స్", en: "Bharose Health Jobs" },
   districtTag: { te: "కరీంనగర్ జిల్లా · ఆసుపత్రి & ఫార్మసీ ఉద్యోగాలు", en: "Karimnagar District · Hospital & Pharmacy Jobs" },
-  homeHeadline: { te: "కరీంనగర్ ఆసుపత్రి ఉద్యోగాలు", en: "Karimnagar Health Jobs" },
+  homeHeadline: { te: "భరోసే హెల్త్ జాబ్స్", en: "Bharose Health Jobs" },
   wantJobTitle: { te: "ఉద్యోగం కావాలి", en: "I want a job" },
   wantJobSub: { te: "నర్స్ · ఫార్మసిస్ట్ · ల్యాబ్ · డాక్టర్ · సిబ్బంది", en: "Nurse · Pharmacist · Lab · Doctor · Staff" },
   needStaffTitle: { te: "సిబ్బంది కావాలి", en: "I need staff" },
