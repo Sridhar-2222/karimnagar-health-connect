@@ -8,6 +8,7 @@ import { useApp } from "@/lib/app-context";
 import { isProfileComplete } from "@/lib/domain";
 import { HealthCircles } from "@/components/HealthCircles";
 import { MarketingBox, ServicesBox } from "@/components/MoreJobsBoxes";
+import { BOT_WORDS, waLink } from "@/lib/bot-contact";
 import { t, tr } from "@/lib/i18n";
 
 export const Route = createFileRoute("/")({
@@ -48,7 +49,7 @@ function HomePage() {
         </section>
 
         <Button asChild className="tap-target h-auto min-h-16 w-full whitespace-normal rounded-2xl bg-whatsapp px-5 py-4 text-center text-lg font-extrabold text-whatsapp-foreground hover:bg-whatsapp/90">
-          <a href="https://wa.me/917842449808?text=HEALTH%20JOBS" target="_blank" rel="noopener noreferrer">📲 వాట్సాప్‌లో అప్లై చేయండి / Apply on WhatsApp</a>
+          <a href={waLink(BOT_WORDS.seeker)} target="_blank" rel="noopener noreferrer">📲 వాట్సాప్‌లో అప్లై చేయండి / Apply on WhatsApp</a>
         </Button>
 
         <section className="grid grid-cols-1 gap-4 sm:grid-cols-2" aria-label="Main actions">

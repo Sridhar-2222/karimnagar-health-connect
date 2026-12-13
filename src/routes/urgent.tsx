@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { WhatsAppProofBadge } from "@/components/WhatsAppProofBadge";
 import { RoleOptions } from "@/components/RoleOptions";
 import { ServicesBox } from "@/components/MoreJobsBoxes";
+import { WhatsAppHelp } from "@/components/WhatsAppHelp";
 import { canSubmitSeekerProof } from "@/lib/whatsapp-profile";
 
 export const Route = createFileRoute("/urgent")({
@@ -236,6 +237,7 @@ function UrgentPage() {
             {completeEmployer && <div className="space-y-3 border-t border-border pt-3"><div className="flex gap-2">{shift.status === "closed" ? <button type="button" onClick={() => void changeShiftStatus(shift, "open")} className="min-h-11 rounded-xl border-2 border-seeker-border bg-seeker-soft px-4 text-sm font-extrabold text-seeker">{tr(lang, "తిరిగి తెరవండి", "Reopen")}</button> : <button type="button" onClick={() => void changeShiftStatus(shift, "closed")} className="min-h-11 rounded-xl border-2 border-border px-4 text-sm font-extrabold text-muted-foreground">{tr(lang, "షిఫ్ట్ మూసివేయండి", "Close shift")}</button>}</div>{shift.assignments.length === 0 ? <p className="text-sm font-bold text-muted-foreground">{tr(lang, "ఇంకా ఎవరూ Accept చేయలేదు", "No one has accepted yet")}</p> : shift.assignments.map((assignment) => <div key={assignment.id} className="space-y-3 rounded-2xl border border-border p-4"><div className="flex justify-between gap-2"><div><p className="text-lg font-extrabold text-foreground">{assignment.name ?? assignment.candidateCode}</p><p className="text-xs font-bold text-primary">{assignment.titles.map((id) => getRoleLabel(id, lang)).join(" · ")}</p><p className="text-xs font-bold text-muted-foreground">{assignment.place}{assignment.ratingCount > 0 ? ` · ⭐ ${assignment.ratingAvg} (${assignment.ratingCount})` : ""}</p></div><span className="text-xs font-extrabold text-muted-foreground">{assignment.status}</span></div>{assignment.status === "accepted" && assignment.phone && assignment.name && <><ContactButtons phone={assignment.phone} whatsappText={`Namaste ${assignment.name}, regarding ${shift.urgentCode} on Bharose Jobs · Health.`} /><ChatPanel sourceType="urgent" sourceId={assignment.id} /><ShiftRating assignmentId={assignment.id} shiftDate={shift.shiftDate} startTime={shift.startTime} endTime={shift.endTime} myRating={assignment.myRating} onRated={() => void load()} /><button type="button" onClick={() => void cancelPerson(assignment.id)} className="min-h-11 w-full rounded-xl border-2 border-destructive text-sm font-extrabold text-destructive">{tr(lang, "రద్దు / మార్పు", "Cancel / replace person")}</button></>}</div>)}</div>}
           </article>;
         })}</div>}
+        <WhatsAppHelp lang={lang} />
       </main>
     </>
   );

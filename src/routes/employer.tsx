@@ -12,6 +12,7 @@ import { useApp } from "@/lib/app-context";
 import { getJobRole, getRoleLabel, isProfileComplete, type ApplicantRow, type ApplicationStatus, type JobListing, type JobStatus } from "@/lib/domain";
 import { shiftLabel, statusLabel, t, tr } from "@/lib/i18n";
 import { getEmployerDashboard, updateApplicationStatus, updateJobStatus } from "@/lib/bharosearch.functions";
+import { WhatsAppHelp } from "@/components/WhatsAppHelp";
 import { DEMO_APPLICANTS, DEMO_JOBS } from "@/lib/demo-data";
 
 export const Route = createFileRoute("/employer")({
@@ -112,6 +113,7 @@ function EmployerPage() {
         <p className="text-4xl">🏥</p><h1 className="text-2xl font-extrabold text-foreground">{t("joinTitleEmployer", lang)}</h1>
         <p className="text-sm font-medium text-muted-foreground">{tr(lang, "ఉద్యోగాలు పోస్ట్ చేయడానికి వాట్సాప్ బాట్ ద్వారా లాగిన్ చేయండి. ఫోన్ నంబర్ టైప్ చేయాల్సిన అవసరం లేదు.", "Log in through the WhatsApp bot to post jobs. Never type your phone number.")}</p>
         <Link to="/join" search={{ role: "employer" }} className="tap-target inline-flex items-center justify-center rounded-2xl bg-employer px-8 text-lg font-extrabold text-employer-foreground">📲 {t("joinSubmit", lang)}</Link>
+        <div className="pt-4 text-left"><WhatsAppHelp lang={lang} word="general" /></div>
       </main></>
     );
   }
@@ -186,6 +188,7 @@ function EmployerPage() {
             })}
           </div>
         )}
+        <WhatsAppHelp lang={lang} word="general" />
       </main>
     </>
   );

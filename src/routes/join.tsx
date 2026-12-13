@@ -13,6 +13,8 @@ import { registerMember } from "@/lib/bharosearch.functions";
 import { checkWhatsAppLogin, createWhatsAppLogin } from "@/lib/whatsapp-login.functions";
 import { ChevronDown } from "lucide-react";
 import { isProfileComplete } from "@/lib/domain";
+import { loginLink } from "@/lib/bot-contact";
+import { WhatsAppHelp } from "@/components/WhatsAppHelp";
 import { HEALTH_CIRCLES, circleLabel } from "@/lib/health-circles";
 
 export const Route = createFileRoute("/join")({
@@ -208,7 +210,7 @@ function JoinPage() {
   };
 
   const whatsappUrl = challenge
-    ? `https://wa.me/917842449808?text=${encodeURIComponent(`JOBS LOGIN ${challenge.code}`)}`
+    ? loginLink(challenge.code)
     : null;
 
   return (
@@ -499,6 +501,7 @@ function JoinPage() {
             </form>
           </>
         )}
+        <WhatsAppHelp lang={lang} />
       </main>
     </>
   );
