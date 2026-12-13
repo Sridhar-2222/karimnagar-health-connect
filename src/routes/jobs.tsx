@@ -12,14 +12,16 @@ import { JOB_ROLES, getJobRole, getPlaceDistanceKm, getRoleLabel, isProfileCompl
 import { shiftLabel, t } from "@/lib/i18n";
 import { applyToJob, listOpenJobs, updateApplicationStatus, updateSeekerAvailability } from "@/lib/bharosearch.functions";
 import { DEMO_JOBS } from "@/lib/demo-data";
+import { getHealthCircle, inCircle } from "@/lib/health-circles";
 import { Button } from "@/components/ui/button";
 import { WhatsAppProofBadge } from "@/components/WhatsAppProofBadge";
 import { canSubmitSeekerProof } from "@/lib/whatsapp-profile";
 
 export const Route = createFileRoute("/jobs")({
-  validateSearch: (search: Record<string, unknown>): { role?: string } => {
+  validateSearch: (search: Record<string, unknown>): { role?: string; group?: string } => {
     const role = typeof search["role"] === "string" && search["role"].trim() ? search["role"].trim() : undefined;
-    return role ? { role } : {};
+    const group = typeof search["group"] === "string" && getHealthCircle(search["group"]) ? search["group"] : undefined;
+    return { ...(role ? { role } : {}), ...(group ? { group } : {}) };
   },
   head: () => ({
     meta: [
@@ -53,7 +55,11 @@ function JobsPage() {
   const [demoAvailable, setDemoAvailable] = React.useState(true);
   const [savingAvail, setSavingAvail] = React.useState(false);
 
+  const [groupFilter, setGroupFilter] = React.useState<string | undefined>(search.group);
+  const circle = getHealthCircle(groupFilter);
+
   React.useEffect(() => setRoleFilter(search.role ?? "all"), [search.role]);
+  React.useEffect(() => setGroupFilter(search.group), [search.group]);
 
   const loadJobs = React.useCallback(async () => {
     if (demoMode) {
@@ -72,6 +78,7 @@ function JobsPage() {
         };
       });
       if (roleFilter !== "all") list = list.filter((job) => job.roleId === roleFilter);
+      if (circle) list = list.filter((job) => inCircle(circle, job.roleId));
       if (placeFilter.trim()) {
         const query = placeFilter.trim().toLowerCase();
         list = list.filter((job) => job.place.toLowerCase().includes(query));
@@ -91,14 +98,14 @@ function JobsPage() {
       const result = await listJobsFn({
         data: { deviceKey: deviceKey || undefined, roleId: roleFilter, place: placeFilter.trim() || undefined, sortBy },
       });
-      setJobs(result.jobs);
+      setJobs(circle ? result.jobs.filter((job) => inCircle(circle, job.roleId)) : result.jobs);
     } catch (error) {
       console.error(error);
       toast.error(lang === "te" ? "ఉద్యోగాలు లోడ్ కాలేదు" : "Could not load jobs.");
     } finally {
       setLoading(false);
     }
-  }, [demoApplications, demoMode, deviceKey, lang, listJobsFn, member?.place, placeFilter, roleFilter, sortBy]);
+  }, [demoApplications, demoMode, deviceKey, lang, listJobsFn, member?.place, placeFilter, roleFilter, sortBy, circle]);
 
   React.useEffect(() => void loadJobs(), [loadJobs]);
 
@@ -196,8 +203,15 @@ function JobsPage() {
 
         <section className="surface-card space-y-3 rounded-2xl p-4">
           <p className="flex items-center gap-2 text-xs font-extrabold text-muted-foreground"><Lock className="size-4 text-primary" />{lang === "te" ? "మ్యాచ్ అయ్యే వరకు పేరు మరియు ఫోన్ దాగి ఉంటాయి" : "Names and phones stay hidden until a match"}</p>
+          {circle && (
+            <button type="button" onClick={() => { setGroupFilter(undefined); void navigate({ to: "/jobs", search: {} }); }} className="flex min-h-11 items-center gap-2 rounded-full bg-[#DDF0EA] px-4 text-sm font-extrabold text-foreground">
+              <span aria-hidden="true">{circle.emoji}</span>
+              {lang === "te" ? circle.te : circle.en}
+              <span aria-label={lang === "te" ? "తీసివేయండి" : "Clear"}>✕</span>
+            </button>
+          )}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <select aria-label={t("allRoles", lang)} value={roleFilter} onChange={(event) => setRoleFilter(event.target.value)} className="tap-target w-full rounded-xl border-2 border-input bg-card px-3 text-base font-bold text-foreground focus:border-primary focus:outline-none">
+            <select aria-label={t("allRoles", lang)} value={roleFilter} onChange={(event) => { setRoleFilter(event.target.value); setGroupFilter(undefined); }} className="tap-target w-full rounded-xl border-2 border-input bg-card px-3 text-base font-bold text-foreground focus:border-primary focus:outline-none">
               <option value="all">{t("allRoles", lang)}</option>
               {JOB_ROLES.map((role) => <option key={role.id} value={role.id}>{role.icon} {lang === "te" ? role.nameTe : role.nameEn}</option>)}
             </select>
