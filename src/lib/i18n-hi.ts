@@ -4,9 +4,8 @@
 export const HI: Record<string, string> = {
   // Brand, header, home
   "Bharose Health Jobs": "भरोसे हेल्थ जॉब्स",
-  "Health · Karimnagar": "स्वास्थ्य · करीमनगर",
   "Health Job Connect": "हेल्थ जॉब कनेक्ट",
-  "Karimnagar District · Hospital & Pharmacy Jobs": "करीमनगर ज़िला · अस्पताल और फ़ार्मेसी नौकरियाँ",
+  "Hospital · Clinic · Pharmacy · Lab Jobs": "अस्पताल · क्लिनिक · फ़ार्मेसी · लैब नौकरियाँ",
   "I want a job": "मुझे नौकरी चाहिए",
   "Nurse · Pharmacist · Lab · Doctor · Staff": "नर्स · फ़ार्मासिस्ट · लैब · डॉक्टर · स्टाफ़",
   "I need staff": "मुझे स्टाफ़ चाहिए",
@@ -41,7 +40,6 @@ export const HI: Record<string, string> = {
   "Your name": "आपका नाम",
   "Hospital / clinic / pharmacy name": "अस्पताल / क्लिनिक / फ़ार्मेसी का नाम",
   "Phone number (10 digits)": "फ़ोन नंबर (10 अंक)",
-  "Village / town (Karimnagar)": "गाँव / शहर (करीमनगर)",
   "Village / town": "गाँव / शहर",
   "Job title(s) wanted": "चाहिए नौकरी का पद",
   Qualification: "योग्यता",
@@ -75,7 +73,7 @@ export const HI: Record<string, string> = {
     "अपना पुराना खाता जारी रखने के लिए WhatsApp से फिर पुष्टि करें",
   "Complete your profile": "अपनी प्रोफ़ाइल पूरी करें",
   "Please enter a name.": "कृपया नाम लिखें।",
-  "Please enter your Karimnagar town or village.": "कृपया करीमनगर का अपना शहर या गाँव लिखें।",
+  "Please enter your town or village.": "कृपया अपना शहर या गाँव लिखें।",
   "Please pick at least one job title.": "कृपया कम से कम एक पद चुनें।",
   "Enter a valid expected salary.": "सही अपेक्षित वेतन लिखें।",
   "Please join first.": "कृपया पहले जुड़ें।",
@@ -84,7 +82,7 @@ export const HI: Record<string, string> = {
   "🏥 Employer (Hospital / Clinic / Pharmacy)": "🏥 नियोक्ता (अस्पताल / क्लिनिक / फ़ार्मेसी)",
   "e.g. GNM / D.Pharm / DMLT": "जैसे GNM / D.Pharm / DMLT",
   "e.g. 1-2 years / Fresher": "जैसे 1-2 साल / फ़्रेशर",
-  "e.g. Karimnagar Town, Huzurabad": "जैसे करीमनगर टाउन, हुज़ूराबाद",
+  "e.g. Huzurabad, Jammikunta": "जैसे हुज़ूराबाद, जम्मीकुंटा",
   "Saving...": "सहेज रहे हैं...",
 
   // Jobs (seeker)
@@ -100,7 +98,7 @@ export const HI: Record<string, string> = {
   "All places": "सभी जगह",
   "All titles": "सभी पद",
   Clear: "हटाएँ",
-  "Filter by town (Karimnagar...)": "शहर खोजें (करीमनगर...)",
+  "Filter by town...": "शहर खोजें...",
   "Filter by place...": "जगह खोजें...",
   "Loading jobs...": "नौकरियाँ ढूँढ रहे हैं...",
   "Loading...": "लोड हो रहा है...",
@@ -223,13 +221,13 @@ export const HI: Record<string, string> = {
   "✅ Shift accepted — contact unlocked": "✅ शिफ़्ट स्वीकार — संपर्क खुल गया",
   "🟢 Available today until midnight": "🟢 आज आधी रात तक उपलब्ध",
   "Available today off": "आज की उपलब्धता बंद",
-  "Automatically expires at Karimnagar midnight": "करीमनगर की आधी रात को अपने-आप बंद",
+  "Automatically expires at midnight": "आधी रात को अपने-आप बंद",
   "Titles for today": "आज के पद",
   "Today's place": "आज की जगह",
   "Place today": "आज की जगह",
   "Turn on urgent alerts": "अर्जेंट अलर्ट चालू करें",
   "Shift place": "शिफ़्ट की जगह",
-  "Enter the Karimnagar place.": "करीमनगर की जगह लिखें।",
+  "Enter the place.": "जगह लिखें।",
   Date: "तारीख़",
   Start: "शुरू",
   End: "ख़त्म",
@@ -307,8 +305,8 @@ export const HI: Record<string, string> = {
   "Proof approval updated": "सबूत की मंज़ूरी अपडेट हुई",
 
   // Page audio help (read aloud)
-  "Welcome to Bharose Health Jobs for Karimnagar. Apply on WhatsApp opens a ready-made HEALTH JOBS message; tap Send. You can also choose I want a job, I need staff, or Today / Urgent shifts.":
-    "करीमनगर के लिए भरोसे हेल्थ जॉब्स में आपका स्वागत है। WhatsApp पर आवेदन दबाने से HEALTH JOBS संदेश तैयार खुलता है; Send दबाएँ। आप मुझे नौकरी चाहिए, मुझे स्टाफ़ चाहिए, या आज / अर्जेंट शिफ़्ट भी चुन सकते हैं।",
+  "Welcome to Bharose Health Jobs. Apply on WhatsApp opens a ready-made HEALTH JOBS message; tap Send. You can also choose I want a job, I need staff, or Today / Urgent shifts.":
+    "भरोसे हेल्थ जॉब्स में आपका स्वागत है। WhatsApp पर आवेदन दबाने से HEALTH JOBS संदेश तैयार खुलता है; Send दबाएँ। आप मुझे नौकरी चाहिए, मुझे स्टाफ़ चाहिए, या आज / अर्जेंट शिफ़्ट भी चुन सकते हैं।",
   "Job cards are anonymous. While WhatsApp proof is pending, you can browse; Apply and Accept unlock after verification or admin approval. Names and phone buttons appear only after a match.":
     "नौकरी कार्ड गुमनाम हैं। WhatsApp सबूत की जाँच बाकी हो तो आप नौकरियाँ देख सकते हैं; जाँच या एडमिन की अनुमति के बाद आवेदन और स्वीकार खुलते हैं। नाम और फ़ोन मैच के बाद ही दिखते हैं।",
   "Applicant names and phones are hidden first. Shortlist to reveal contact details to both sides. You can also send Interested to an available candidate; they must Accept before contact details unlock.":

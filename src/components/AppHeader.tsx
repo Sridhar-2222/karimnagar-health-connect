@@ -22,7 +22,7 @@ export function AppHeader({ pageKey }: { pageKey: string }) {
               {lang === "hi" ? BRAND.hi : BRAND.en}
             </span>
             <span className="block truncate text-xs font-semibold text-primary">
-              {tr(lang, "ఆరోగ్యం · కరీంనగర్", "Health · Karimnagar")}
+              {tr(lang, "ఆసుపత్రి · క్లినిక్ · ఫార్మసీ", "Hospital · Clinic · Pharmacy")}
             </span>
           </div>
         </Link>

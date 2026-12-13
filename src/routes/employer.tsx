@@ -19,7 +19,7 @@ export const Route = createFileRoute("/employer")({
   head: () => ({
     meta: [
       { title: "Anonymous Hiring Hub — Bharose Health Jobs" },
-      { name: "description", content: "Post healthcare jobs and shortlist anonymous applicants in Karimnagar." },
+      { name: "description", content: "Post healthcare jobs and shortlist anonymous applicants." },
       { property: "og:title", content: "Anonymous Hiring Hub — Bharose Health Jobs" },
       { property: "og:description", content: "Shortlist or send Interested; contact details unlock only after a match." },
       { property: "og:type", content: "website" },

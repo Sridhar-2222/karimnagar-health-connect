@@ -10,7 +10,7 @@ export function tr(lang: Lang, te: string, en: string): string {
 
 export const COPY = {
   appName: { te: "భరోసే హెల్త్ జాబ్స్", en: "Bharose Health Jobs" },
-  districtTag: { te: "కరీంనగర్ జిల్లా · ఆసుపత్రి & ఫార్మసీ ఉద్యోగాలు", en: "Karimnagar District · Hospital & Pharmacy Jobs" },
+  districtTag: { te: "ఆసుపత్రి · క్లినిక్ · ఫార్మసీ · ల్యాబ్ ఉద్యోగాలు", en: "Hospital · Clinic · Pharmacy · Lab Jobs" },
   homeHeadline: { te: "భరోసే హెల్త్ జాబ్స్", en: "Bharose Health Jobs" },
   wantJobTitle: { te: "ఉద్యోగం కావాలి", en: "I want a job" },
   wantJobSub: { te: "నర్స్ · ఫార్మసిస్ట్ · ల్యాబ్ · డాక్టర్ · సిబ్బంది", en: "Nurse · Pharmacist · Lab · Doctor · Staff" },
@@ -31,7 +31,7 @@ export const COPY = {
   nameLabelSeeker: { te: "మీ పేరు", en: "Your name" },
   nameLabelEmployer: { te: "ఆసుపత్రి / క్లినిక్ / ఫార్మసీ పేరు", en: "Hospital / clinic / pharmacy name" },
   phoneLabel: { te: "ఫోన్ నంబర్ (10 అంకెలు)", en: "Phone number (10 digits)" },
-  placeLabel: { te: "ఊరు / పట్టణం (కరీంనగర్ జిల్లా)", en: "Village / town (Karimnagar)" },
+  placeLabel: { te: "ఊరు / పట్టణం", en: "Village / town" },
   titlesWantedLabel: { te: "మీకు కావాల్సిన ఉద్యోగం(లు)", en: "Job title(s) wanted" },
   qualificationLabel: { te: "చదువు / అర్హత", en: "Qualification" },
   experienceLabel: { te: "అనుభవం (సంవత్సరాలు)", en: "Experience (years)" },
@@ -90,8 +90,8 @@ export function statusLabel(status: JobStatus, lang: Lang): string {
 
 export const PAGE_AUDIO_HELP: Record<string, { te: string; en: string }> = {
   home: {
-    te: "భరోసే హెల్త్ జాబ్స్ కరీంనగర్‌కు స్వాగతం. వాట్సాప్‌లో అప్లై చేయండి బటన్ నొక్కితే HEALTH JOBS సందేశం సిద్ధంగా ఉంటుంది. Send నొక్కండి. ఉద్యోగం కావాలి లేదా సిబ్బంది కావాలి నొక్కవచ్చు. ఈరోజు అర్జెంట్ షిఫ్టుల కోసం బిజుళ్ళు టైల్ నొక్కండి.",
-    en: "Welcome to Bharose Health Jobs for Karimnagar. Apply on WhatsApp opens a ready-made HEALTH JOBS message; tap Send. You can also choose I want a job, I need staff, or Today / Urgent shifts.",
+    te: "భరోసే హెల్త్ జాబ్స్‌కు స్వాగతం. వాట్సాప్‌లో అప్లై చేయండి బటన్ నొక్కితే HEALTH JOBS సందేశం సిద్ధంగా ఉంటుంది. Send నొక్కండి. ఉద్యోగం కావాలి లేదా సిబ్బంది కావాలి నొక్కవచ్చు. ఈరోజు అర్జెంట్ షిఫ్టుల కోసం బిజుళ్ళు టైల్ నొక్కండి.",
+    en: "Welcome to Bharose Health Jobs. Apply on WhatsApp opens a ready-made HEALTH JOBS message; tap Send. You can also choose I want a job, I need staff, or Today / Urgent shifts.",
   },
   join: {
     te: "పెద్ద ఆకుపచ్చ వాట్సాప్ లాగిన్ బటన్ నొక్కండి. వాట్సాప్ తెరుచుకుంటుంది, Send నొక్కి ఇక్కడికి తిరిగి రండి. మీ ఫోన్ నంబర్ టైప్ చేయాల్సిన అవసరం లేదు. లాగిన్ అయ్యాక మీ పేరు మరియు మిగిలిన వివరాలు పూర్తి చేయండి.",

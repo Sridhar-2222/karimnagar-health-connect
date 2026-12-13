@@ -15,6 +15,7 @@ import {
   type JobShift,
   type JobStatus,
   type MemberProfile,
+  DEFAULT_REFERENCE_PLACE,
 } from "./domain";
 import { MEMBER_SELECT, getMemberForDevice, mapMemberRow, requireVerifiedMember } from "./member-auth.server";
 import { sendMemberPush } from "./notifications.server";
@@ -56,7 +57,7 @@ const registerSchema = z.object({
   role: z.enum(["employer", "seeker"]),
   name: z.string().trim().min(2, "Enter a valid name").max(100),
   employerType: z.enum(["hospital", "clinic", "pharmacy"]).optional(),
-  place: z.string().trim().min(2, "Enter a village or town in Karimnagar").max(80),
+  place: z.string().trim().min(2, "Enter a village or town").max(80),
   titles: z.array(z.string()).max(10).optional(),
   qualification: z.string().trim().max(120).optional(),
   experienceYears: z.number().int().min(0).max(60).optional(),
@@ -198,7 +199,7 @@ export const listOpenJobs = createServerFn({ method: "POST" })
     });
 
     if (placeFilter) list = list.filter((job) => job.place.toLowerCase().includes(placeFilter));
-    const referencePlace = data.place?.trim() || verifiedCaller?.place || "Karimnagar Town";
+    const referencePlace = data.place?.trim() || verifiedCaller?.place || DEFAULT_REFERENCE_PLACE;
     list.sort((a, b) => {
       const ratingDiff = (b.employerRatingAvg ?? 0) - (a.employerRatingAvg ?? 0);
       if (ratingDiff) return ratingDiff;

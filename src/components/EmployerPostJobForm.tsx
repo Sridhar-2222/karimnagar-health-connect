@@ -27,7 +27,7 @@ export function EmployerPostJobForm({ defaultPlace, onPosted }: EmployerPostJobF
   const [shift, setShift] = React.useState<JobShift>("day");
   const [experience, setExperience] = React.useState("");
   const [qualification, setQualification] = React.useState("");
-  const [place, setPlace] = React.useState(defaultPlace || "Karimnagar Town");
+  const [place, setPlace] = React.useState(defaultPlace || "");
   const [lastDate, setLastDate] = React.useState("");
   const [submitting, setSubmitting] = React.useState(false);
 
@@ -44,7 +44,7 @@ export function EmployerPostJobForm({ defaultPlace, onPosted }: EmployerPostJobF
       return;
     }
     if (!place.trim()) {
-      toast.error(tr(lang, "ఊరు / పట్టణం నమోదు చేయండి", "Enter the Karimnagar place."));
+      toast.error(tr(lang, "ఊరు / పట్టణం నమోదు చేయండి", "Enter the place."));
       return;
     }
     setSubmitting(true);

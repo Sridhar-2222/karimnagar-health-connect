@@ -14,15 +14,15 @@ import { t, tr } from "@/lib/i18n";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Bharose Health Jobs — Karimnagar Healthcare Jobs" },
+      { title: "Bharose Health Jobs — Healthcare Jobs" },
       {
         name: "description",
-        content: "Karimnagar district healthcare job board for nurses, pharmacists, OT assistants, doctors, clinics and pharmacies.",
+        content: "Healthcare job board for nurses, pharmacists, OT assistants, doctors, clinics and pharmacies.",
       },
-      { property: "og:title", content: "Bharose Health Jobs — Karimnagar" },
+      { property: "og:title", content: "Bharose Health Jobs" },
       {
         property: "og:description",
-        content: "Karimnagar district healthcare job board for hospitals, clinics, pharmacies and staff.",
+        content: "Healthcare job board for hospitals, clinics, pharmacies and staff.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

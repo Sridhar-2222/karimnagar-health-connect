@@ -93,7 +93,7 @@ export function getRoleLabel(id: string, lang: Lang): string {
   return role.nameEn;
 }
 
-export interface KarimnagarPlace {
+export interface TownPlace {
   id: string;
   nameEn: string;
   nameTe: string;
@@ -101,7 +101,7 @@ export interface KarimnagarPlace {
   lng: number;
 }
 
-export const KARIMNAGAR_PLACES: readonly KarimnagarPlace[] = [
+export const TOWN_PLACES: readonly TownPlace[] = [
   { id: "karimnagar", nameEn: "Karimnagar Town", nameTe: "కరీంనగర్ టౌన్", lat: 18.4386, lng: 79.1288 },
   { id: "huzurabad", nameEn: "Huzurabad", nameTe: "హుజూరాబాద్", lat: 18.2089, lng: 79.4036 },
   { id: "jammikunta", nameEn: "Jammikunta", nameTe: "జమ్మికుంట", lat: 18.2886, lng: 79.4712 },
@@ -119,10 +119,13 @@ export const KARIMNAGAR_PLACES: readonly KarimnagarPlace[] = [
   { id: "kothapally", nameEn: "Kothapally", nameTe: "కొత్తపల్లి", lat: 18.4581, lng: 79.1041 },
 ];
 
+/** Where distance sorting starts when nobody has chosen a town yet (the first town in the list). Not shown. */
+export const DEFAULT_REFERENCE_PLACE = TOWN_PLACES[0]!.nameEn;
+
 function findPlaceCoords(placeText: string): { lat: number; lng: number } | null {
   const needle = placeText.trim().toLowerCase();
   if (!needle) return null;
-  const hit = KARIMNAGAR_PLACES.find(
+  const hit = TOWN_PLACES.find(
     (p) =>
       needle.includes(p.id) ||
       needle.includes(p.nameEn.toLowerCase()) ||
@@ -231,7 +234,7 @@ export function buildUrgentCode(publicSeq: number): string {
   return `URG-${String(publicSeq).padStart(4, "0")}`;
 }
 
-export function karimnagarDateKey(now = new Date()): string {
+export function indiaDateKey(now = new Date()): string {
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Asia/Kolkata",
     year: "numeric",
@@ -241,7 +244,7 @@ export function karimnagarDateKey(now = new Date()): string {
   const year = parts.find((part) => part.type === "year")?.value;
   const month = parts.find((part) => part.type === "month")?.value;
   const day = parts.find((part) => part.type === "day")?.value;
-  if (!year || !month || !day) throw new Error("Could not determine Karimnagar date.");
+  if (!year || !month || !day) throw new Error("Could not determine the date in India.");
   return `${year}-${month}-${day}`;
 }
 
