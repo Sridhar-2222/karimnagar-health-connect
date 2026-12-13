@@ -8,7 +8,7 @@ import { VoiceInput } from "@/components/VoiceInput";
 import { ContactButtons } from "@/components/ContactButtons";
 import { ChatPanel } from "@/components/ChatPanel";
 import { useApp } from "@/lib/app-context";
-import { JOB_ROLES, getJobRole, getPlaceDistanceKm, getRoleLabel, isProfileComplete, DEFAULT_REFERENCE_PLACE, type ApplicationStatus, type JobListing } from "@/lib/domain";
+import { JOB_ROLES, getJobRole, getPlaceDistanceKm, getRoleLabel, isProfileComplete, type ApplicationStatus, type JobListing } from "@/lib/domain";
 import { shiftLabel, t, tr } from "@/lib/i18n";
 import { applyToJob, listOpenJobs, updateApplicationStatus, updateSeekerAvailability } from "@/lib/bharosearch.functions";
 import { DEMO_JOBS } from "@/lib/demo-data";
@@ -65,7 +65,7 @@ function JobsPage() {
 
   const loadJobs = React.useCallback(async () => {
     if (demoMode) {
-      const referencePlace = placeFilter.trim() || member?.place || DEFAULT_REFERENCE_PLACE;
+      const referencePlace = placeFilter.trim() || member?.place || "";
       let list = DEMO_JOBS.map((job) => {
         const status = demoApplications[job.id];
         const shortlisted = status === "shortlisted";
@@ -86,7 +86,7 @@ function JobsPage() {
         list = list.filter((job) => job.place.toLowerCase().includes(query));
       }
       list.sort((a, b) =>
-        sortBy === "nearest"
+        sortBy === "nearest" && referencePlace
           ? getPlaceDistanceKm(a.place, referencePlace) - getPlaceDistanceKm(b.place, referencePlace)
           : b.createdAt.localeCompare(a.createdAt),
       );

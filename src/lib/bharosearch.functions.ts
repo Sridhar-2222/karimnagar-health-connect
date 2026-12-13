@@ -15,7 +15,6 @@ import {
   type JobShift,
   type JobStatus,
   type MemberProfile,
-  DEFAULT_REFERENCE_PLACE,
 } from "./domain";
 import { MEMBER_SELECT, getMemberForDevice, mapMemberRow, requireVerifiedMember } from "./member-auth.server";
 import { sendMemberPush } from "./notifications.server";
@@ -199,11 +198,12 @@ export const listOpenJobs = createServerFn({ method: "POST" })
     });
 
     if (placeFilter) list = list.filter((job) => job.place.toLowerCase().includes(placeFilter));
-    const referencePlace = data.place?.trim() || verifiedCaller?.place || DEFAULT_REFERENCE_PLACE;
+    // No known place → newest first (supervisor 7679384271: never rank by a default town).
+    const referencePlace = data.place?.trim() || verifiedCaller?.place || "";
     list.sort((a, b) => {
       const ratingDiff = (b.employerRatingAvg ?? 0) - (a.employerRatingAvg ?? 0);
       if (ratingDiff) return ratingDiff;
-      if (data.sortBy === "nearest") {
+      if (data.sortBy === "nearest" && referencePlace) {
         const distanceDiff = getPlaceDistanceKm(a.place, referencePlace) - getPlaceDistanceKm(b.place, referencePlace);
         return distanceDiff || b.createdAt.localeCompare(a.createdAt);
       }

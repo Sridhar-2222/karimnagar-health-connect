@@ -119,9 +119,6 @@ export const TOWN_PLACES: readonly TownPlace[] = [
   { id: "kothapally", nameEn: "Kothapally", nameTe: "కొత్తపల్లి", lat: 18.4581, lng: 79.1041 },
 ];
 
-/** Where distance sorting starts when nobody has chosen a town yet (the first town in the list). Not shown. */
-export const DEFAULT_REFERENCE_PLACE = TOWN_PLACES[0]!.nameEn;
-
 function findPlaceCoords(placeText: string): { lat: number; lng: number } | null {
   const needle = placeText.trim().toLowerCase();
   if (!needle) return null;
@@ -223,6 +220,8 @@ export function buildCandidateCode(titles: string[], publicSeq: number): string 
 
 export function isProfileComplete(member: MemberProfile): boolean {
   if (!member.whatsappVerified || member.name === "WhatsApp Member") return false;
+  // New members start with no town (owner, 13 Dec 2026: no prefilled Karimnagar); onboarding asks for it.
+  if ((member.place ?? "").trim().length < 2) return false;
   return member.role === "seeker" ? member.titles.length > 0 : true;
 }
 

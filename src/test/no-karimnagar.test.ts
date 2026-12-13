@@ -24,3 +24,15 @@ describe("no Karimnagar in the app", () => {
     expect(picker).toContain('p.id !== "karimnagar"');
   });
 });
+
+import { isProfileComplete, type MemberProfile } from "@/lib/domain";
+
+describe("blank town for new members", () => {
+  const base = { whatsappVerified: true, name: "Ravi", role: "seeker", titles: ["staff_nurse_female"], place: "" } as unknown as MemberProfile;
+  it("a member without a town is not complete, so onboarding asks for it", () => {
+    expect(isProfileComplete(base)).toBe(false);
+    expect(isProfileComplete({ ...base, place: "Huzurabad" })).toBe(true);
+    expect(isProfileComplete({ ...base, place: "Karimnagar Town" })).toBe(true); // a typed town is kept
+    expect(isProfileComplete({ ...base, role: "employer", titles: [] } as MemberProfile)).toBe(false);
+  });
+});
