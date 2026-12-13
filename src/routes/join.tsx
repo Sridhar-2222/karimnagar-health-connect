@@ -24,9 +24,9 @@ export const Route = createFileRoute("/join")({
   },
   head: () => ({
     meta: [
-      { title: "WhatsApp Login — Bharose Jobs · Health" },
+      { title: "WhatsApp Login — Bharose Health Jobs" },
       { name: "description", content: "Verify through the Bharose WhatsApp bot — no password or typed phone number." },
-      { property: "og:title", content: "WhatsApp Login — Bharose Jobs · Health" },
+      { property: "og:title", content: "WhatsApp Login — Bharose Health Jobs" },
       { property: "og:description", content: "One-tap WhatsApp verification for Karimnagar healthcare staff and employers." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

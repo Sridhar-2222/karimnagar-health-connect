@@ -15,7 +15,7 @@ import {
   normalizePhone,
 } from "@/lib/domain";
 
-describe("Bharose Jobs · Health domain rules", () => {
+describe("Bharose Health Jobs domain rules", () => {
   it("seeds all 45 roles with Telugu, English, and icon", () => {
     expect(JOB_ROLES).toHaveLength(45);
     for (const role of JOB_ROLES) {

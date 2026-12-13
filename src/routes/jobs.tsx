@@ -27,9 +27,9 @@ export const Route = createFileRoute("/jobs")({
   },
   head: () => ({
     meta: [
-      { title: "Anonymous Healthcare Jobs in Karimnagar — Bharose Jobs" },
+      { title: "Anonymous Healthcare Jobs in Karimnagar — Bharose Health Jobs" },
       { name: "description", content: "Browse anonymous hospital, clinic, and pharmacy jobs across Karimnagar district." },
-      { property: "og:title", content: "Anonymous Healthcare Jobs in Karimnagar — Bharose Jobs" },
+      { property: "og:title", content: "Anonymous Healthcare Jobs in Karimnagar — Bharose Health Jobs" },
       { property: "og:description", content: "Apply anonymously and unlock contact details only after an employer shortlists you." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -269,7 +269,7 @@ function JobsPage() {
                     <div className="space-y-3 rounded-2xl border border-seeker-border bg-seeker-soft p-3">
                       <p className="flex items-center gap-2 text-base font-extrabold text-seeker"><CheckCircle2 className="size-5" />{tr(lang, "మ్యాచ్ అయింది", "Matched")}</p>
                       <p className="text-lg font-extrabold text-foreground">{job.employerName}</p>
-                      <ContactButtons phone={job.employerPhone} whatsappText={`Namaste ${job.employerName}, regarding ${job.jobCode} on Bharose Jobs · Health.`} />
+                      <ContactButtons phone={job.employerPhone} whatsappText={`Namaste ${job.employerName}, regarding ${job.jobCode} on Bharose Health Jobs.`} />
                       {job.applicationId && <ChatPanel sourceType="application" sourceId={job.applicationId} />}
                       <button type="button" onClick={() => void handleApplicationAction(job, "decline")} className="min-h-10 text-xs font-bold text-muted-foreground underline">{tr(lang, "తిరస్కరించండి", "Decline match")}</button>
                     </div>

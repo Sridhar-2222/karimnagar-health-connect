@@ -1,4 +1,4 @@
-// Bharose Jobs — one jobs app, one row per industry (owner-agreed naming, 13 Dec 2026).
+// Bharose Health Jobs — one jobs app, one row per industry (owner-agreed naming, 13 Dec 2026).
 // The code never changes (used in links and data); names, emoji and accent can be edited.
 // Only enabled sectors are shown to people; a sector is enabled only when it works end to end.
 
@@ -17,7 +17,7 @@ export type Sector = {
   enabled: boolean;
 };
 
-export const BRAND = { en: "Bharose Jobs", te: "భరోసే ఉద్యోగాలు", hi: "भरोसे जॉब्स" } as const;
+export const BRAND = { en: "Bharose Health Jobs", te: "భరోసే హెల్త్ జాబ్స్", hi: "भरोसे हेल्थ जॉब्स" } as const;
 
 export const SECTORS: readonly Sector[] = [
   {

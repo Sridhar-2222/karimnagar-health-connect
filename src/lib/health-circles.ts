@@ -1,4 +1,4 @@
-// Bharose Jobs · Health — the 15 professional circles the owner finalized (13 Dec 2026).
+// Bharose Health Jobs — the 15 professional circles the owner finalized (13 Dec 2026).
 // Each circle is a visual group of the job roles in domain.ts; no role is dropped.
 import { MAIN_ROLES } from "./domain";
 

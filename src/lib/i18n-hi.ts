@@ -1,10 +1,9 @@
-// Hindi for Bharose Jobs · Health (owner, 13 Dec 2026: Telugu, English and Hindi; Urdu removed by the owner).
+// Hindi for Bharose Health Jobs (owner, 13 Dec 2026: Telugu, English and Hindi; Urdu removed by the owner).
 // Keyed by the English text, so every `tr(lang, te, en)` call and every COPY entry picks it up.
 // A string missing here shows in English. First draft by Claude: needs a native Hindi speaker's check.
 export const HI: Record<string, string> = {
   // Brand, header, home
-  "Bharose Jobs": "भरोसे जॉब्स",
-  "Bharose Jobs · Health": "भरोसे जॉब्स · स्वास्थ्य",
+  "Bharose Health Jobs": "भरोसे हेल्थ जॉब्स",
   "Health · Karimnagar": "स्वास्थ्य · करीमनगर",
   "Health Job Connect": "हेल्थ जॉब कनेक्ट",
   "Karimnagar District · Hospital & Pharmacy Jobs": "करीमनगर ज़िला · अस्पताल और फ़ार्मेसी नौकरियाँ",
@@ -303,8 +302,8 @@ export const HI: Record<string, string> = {
   "Proof approval updated": "सबूत की मंज़ूरी अपडेट हुई",
 
   // Page audio help (read aloud)
-  "Welcome to Bharose Jobs · Health for Karimnagar. Apply on WhatsApp opens a ready-made HEALTH JOBS message; tap Send. You can also choose I want a job, I need staff, or Today / Urgent shifts.":
-    "करीमनगर के लिए भरोसे जॉब्स · स्वास्थ्य में आपका स्वागत है। WhatsApp पर आवेदन दबाने से HEALTH JOBS संदेश तैयार खुलता है; Send दबाएँ। आप मुझे नौकरी चाहिए, मुझे स्टाफ़ चाहिए, या आज / अर्जेंट शिफ़्ट भी चुन सकते हैं।",
+  "Welcome to Bharose Health Jobs for Karimnagar. Apply on WhatsApp opens a ready-made HEALTH JOBS message; tap Send. You can also choose I want a job, I need staff, or Today / Urgent shifts.":
+    "करीमनगर के लिए भरोसे हेल्थ जॉब्स में आपका स्वागत है। WhatsApp पर आवेदन दबाने से HEALTH JOBS संदेश तैयार खुलता है; Send दबाएँ। आप मुझे नौकरी चाहिए, मुझे स्टाफ़ चाहिए, या आज / अर्जेंट शिफ़्ट भी चुन सकते हैं।",
   "Job cards are anonymous. While WhatsApp proof is pending, you can browse; Apply and Accept unlock after verification or admin approval. Names and phone buttons appear only after a match.":
     "नौकरी कार्ड गुमनाम हैं। WhatsApp सबूत की जाँच बाकी हो तो आप नौकरियाँ देख सकते हैं; जाँच या एडमिन की अनुमति के बाद आवेदन और स्वीकार खुलते हैं। नाम और फ़ोन मैच के बाद ही दिखते हैं।",
   "Applicant names and phones are hidden first. Shortlist to reveal contact details to both sides. You can also send Interested to an available candidate; they must Accept before contact details unlock.":
@@ -315,8 +314,8 @@ export const HI: Record<string, string> = {
     "बड़ा हरा WhatsApp से लॉगिन बटन दबाएँ। WhatsApp तैयार संदेश के साथ खुलेगा। Send दबाएँ और यहाँ लौटें। फ़ोन नंबर कभी टाइप नहीं करना है। फिर अपना नाम और बाकी प्रोफ़ाइल पूरी करें।",
   "Urgent shifts stay anonymous. Pending WhatsApp proof needs verification or admin approval before Accept. Names, phone buttons, and chat unlock only after acceptance. Rate each other after the shift.":
     "अर्जेंट शिफ़्ट गुमनाम रहती हैं। WhatsApp सबूत बाकी हो तो स्वीकार करने से पहले जाँच या एडमिन की अनुमति चाहिए। नाम, फ़ोन और चैट स्वीकार के बाद ही खुलते हैं। शिफ़्ट के बाद एक-दूसरे को रेटिंग दें।",
-  "Welcome to Bharose Jobs · Health. Your member code is shown on this opening page. No password is needed because this phone stays signed in. You can share on WhatsApp to invite others.":
-    "भरोसे जॉब्स · स्वास्थ्य में आपका स्वागत है। आपका मेंबर कोड इस पेज पर दिखता है। पासवर्ड की ज़रूरत नहीं, यह फ़ोन लॉगिन रहता है। दूसरों को बुलाने के लिए WhatsApp पर शेयर करें।",
+  "Welcome to Bharose Health Jobs. Your member code is shown on this opening page. No password is needed because this phone stays signed in. You can share on WhatsApp to invite others.":
+    "भरोसे हेल्थ जॉब्स में आपका स्वागत है। आपका मेंबर कोड इस पेज पर दिखता है। पासवर्ड की ज़रूरत नहीं, यह फ़ोन लॉगिन रहता है। दूसरों को बुलाने के लिए WhatsApp पर शेयर करें।",
 };
 
 /** Hindi names for the job roles, by role id. Missing ids fall back to English. */
