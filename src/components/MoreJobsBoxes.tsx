@@ -38,16 +38,23 @@ function Box({
           aria-hidden="true"
         />
       </summary>
-      <ul className="grid grid-cols-1 gap-2 px-4 pb-4 sm:grid-cols-2">
+      <ul className="grid grid-cols-3 gap-x-2 gap-y-6 px-3 pb-5 pt-2">
         {roles.map((r) => (
           <li key={r.id}>
             <Link
               to={to}
               search={{ role: r.id }}
-              className="flex min-h-12 items-center gap-2 rounded-xl border border-border px-3 text-sm font-extrabold text-foreground active:scale-[0.98]"
+              className="flex flex-col items-center gap-2 rounded-2xl p-1 active:scale-[0.97]"
             >
-              <span aria-hidden="true">{r.icon}</span>
-              {getRoleLabel(r.id, lang)}
+              <span
+                className="flex size-[clamp(4.25rem,21vw,5.5rem)] items-center justify-center rounded-full bg-[#DDF0EA] text-[clamp(2rem,10vw,2.75rem)]"
+                aria-hidden="true"
+              >
+                {r.icon}
+              </span>
+              <span className="block text-center font-extrabold leading-tight text-foreground [overflow-wrap:normal] [word-break:normal] hyphens-none text-[clamp(0.78rem,3.7vw,1rem)]">
+                {getRoleLabel(r.id, lang)}
+              </span>
             </Link>
           </li>
         ))}
