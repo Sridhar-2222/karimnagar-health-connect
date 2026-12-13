@@ -11,12 +11,12 @@ import { t } from "@/lib/i18n";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "BharoSearch Health Jobs — Karimnagar Healthcare Jobs" },
+      { title: "Bharose Jobs · Health — Karimnagar Healthcare Jobs" },
       {
         name: "description",
         content: "Karimnagar district healthcare job board for nurses, pharmacists, OT assistants, doctors, clinics and pharmacies.",
       },
-      { property: "og:title", content: "BharoSearch Health Jobs — Karimnagar" },
+      { property: "og:title", content: "Bharose Jobs · Health — Karimnagar" },
       {
         property: "og:description",
         content: "Karimnagar district healthcare job board for hospitals, clinics, pharmacies and staff.",

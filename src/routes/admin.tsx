@@ -17,10 +17,10 @@ import { Button } from "@/components/ui/button";
 export const Route = createFileRoute("/admin")({
   head: () => ({
     meta: [
-      { title: "Admin — BharoSearch Health Jobs" },
-      { name: "description", content: "PIN-protected administration dashboard for BharoSearch Health Jobs." },
-      { property: "og:title", content: "Admin — BharoSearch Health Jobs" },
-      { property: "og:description", content: "BharoSearch Health Jobs Karimnagar admin counts, jobs, and members." },
+      { title: "Admin — Bharose Jobs · Health" },
+      { name: "description", content: "PIN-protected administration dashboard for Bharose Jobs · Health." },
+      { property: "og:title", content: "Admin — Bharose Jobs · Health" },
+      { property: "og:description", content: "Bharose Jobs · Health Karimnagar admin counts, jobs, and members." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

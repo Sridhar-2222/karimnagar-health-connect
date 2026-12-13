@@ -1,7 +1,7 @@
 import type { JobShift, JobStatus, Lang } from "./domain";
 
 export const COPY = {
-  appName: { te: "భరోసెర్చ్ హెల్త్ జాబ్స్", en: "BharoSearch Health Jobs" },
+  appName: { te: "భరోసే ఉద్యోగాలు · ఆరోగ్యం", en: "Bharose Jobs · Health" },
   districtTag: { te: "కరీంనగర్ జిల్లా · ఆసుపత్రి & ఫార్మసీ ఉద్యోగాలు", en: "Karimnagar District · Hospital & Pharmacy Jobs" },
   homeHeadline: { te: "కరీంనగర్ ఆసుపత్రి ఉద్యోగాలు", en: "Karimnagar Health Jobs" },
   wantJobTitle: { te: "ఉద్యోగం కావాలి", en: "I want a job" },
@@ -82,16 +82,16 @@ export function statusLabel(status: JobStatus, lang: Lang): string {
 
 export const PAGE_AUDIO_HELP: Record<string, { te: string; en: string }> = {
   home: {
-    te: "భరోసెర్చ్ హెల్త్ జాబ్స్ కరీంనగర్‌కు స్వాగతం. వాట్సాప్‌లో అప్లై చేయండి బటన్ నొక్కితే HEALTH JOBS సందేశం సిద్ధంగా ఉంటుంది. Send నొక్కండి. ఉద్యోగం కావాలి లేదా సిబ్బంది కావాలి నొక్కవచ్చు. ఈరోజు అర్జెంట్ షిఫ్టుల కోసం బిజుళ్ళు టైల్ నొక్కండి.",
-    en: "Welcome to BharoSearch Health Jobs for Karimnagar. Apply on WhatsApp opens a ready-made HEALTH JOBS message; tap Send. You can also choose I want a job, I need staff, or Today / Urgent shifts.",
+    te: "భరోసే ఉద్యోగాలు · ఆరోగ్యం కరీంనగర్‌కు స్వాగతం. వాట్సాప్‌లో అప్లై చేయండి బటన్ నొక్కితే HEALTH JOBS సందేశం సిద్ధంగా ఉంటుంది. Send నొక్కండి. ఉద్యోగం కావాలి లేదా సిబ్బంది కావాలి నొక్కవచ్చు. ఈరోజు అర్జెంట్ షిఫ్టుల కోసం బిజుళ్ళు టైల్ నొక్కండి.",
+    en: "Welcome to Bharose Jobs · Health for Karimnagar. Apply on WhatsApp opens a ready-made HEALTH JOBS message; tap Send. You can also choose I want a job, I need staff, or Today / Urgent shifts.",
   },
   join: {
     te: "పెద్ద ఆకుపచ్చ వాట్సాప్ లాగిన్ బటన్ నొక్కండి. వాట్సాప్ తెరుచుకుంటుంది, Send నొక్కి ఇక్కడికి తిరిగి రండి. మీ ఫోన్ నంబర్ టైప్ చేయాల్సిన అవసరం లేదు. లాగిన్ అయ్యాక మీ పేరు మరియు మిగిలిన వివరాలు పూర్తి చేయండి.",
     en: "Tap the giant green Login with WhatsApp button. WhatsApp opens with a ready-made message. Tap Send and come back here. You never type your phone number. Then complete your name and remaining profile details.",
   },
   welcome: {
-    te: "అభినందనలు. మీరు భరోసెర్చ్ హెల్త్ జాబ్స్‌లో చేరారు. మీ మెంబర్ కోడ్ ఇక్కడ ఉంది. పాస్‌వర్డ్ అవసరం లేదు, ఈ ఫోన్ లాగిన్ అయింది. వాట్సాప్ బటన్ నొక్కి మీ స్నేహితులను కూడా ఆహ్వానించండి.",
-    en: "Welcome to BharoSearch Health Jobs. Your member code is shown on this opening page. No password is needed because this phone stays signed in. You can share on WhatsApp to invite others.",
+    te: "అభినందనలు. మీరు భరోసే ఉద్యోగాలు · ఆరోగ్యం‌లో చేరారు. మీ మెంబర్ కోడ్ ఇక్కడ ఉంది. పాస్‌వర్డ్ అవసరం లేదు, ఈ ఫోన్ లాగిన్ అయింది. వాట్సాప్ బటన్ నొక్కి మీ స్నేహితులను కూడా ఆహ్వానించండి.",
+    en: "Welcome to Bharose Jobs · Health. Your member code is shown on this opening page. No password is needed because this phone stays signed in. You can share on WhatsApp to invite others.",
   },
   jobs: {
     te: "ఇక్కడ ఉద్యోగ కార్డులు అజ్ఞాతంగా ఉంటాయి. వాట్సాప్ రుజువు పరిశీలన పెండింగ్‌లో ఉంటే ఉద్యోగాలు చూడవచ్చు; పరిశీలన పూర్తయ్యాక లేదా అడ్మిన్ అనుమతిస్తే దరఖాస్తు లేదా Accept నొక్కవచ్చు. మ్యాచ్ అయిన తర్వాత మాత్రమే పేర్లు మరియు ఫోన్ కనిపిస్తాయి.",

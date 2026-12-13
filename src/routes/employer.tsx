@@ -17,9 +17,9 @@ import { DEMO_APPLICANTS, DEMO_JOBS } from "@/lib/demo-data";
 export const Route = createFileRoute("/employer")({
   head: () => ({
     meta: [
-      { title: "Anonymous Hiring Hub — BharoSearch Health Jobs" },
+      { title: "Anonymous Hiring Hub — Bharose Jobs · Health" },
       { name: "description", content: "Post healthcare jobs and shortlist anonymous applicants in Karimnagar." },
-      { property: "og:title", content: "Anonymous Hiring Hub — BharoSearch Health Jobs" },
+      { property: "og:title", content: "Anonymous Hiring Hub — Bharose Jobs · Health" },
       { property: "og:description", content: "Shortlist or send Interested; contact details unlock only after a match." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -175,7 +175,7 @@ function EmployerPage() {
                         </div>
                         {applicant.status === "applied" && <button type="button" onClick={() => void handleApplicationAction(applicant, "shortlist")} className="tap-target w-full rounded-2xl bg-seeker px-4 text-lg font-extrabold text-seeker-foreground">✅ {lang === "te" ? "షార్ట్‌లిస్ట్ / కాల్" : "Shortlist / call"}</button>}
                         {applicant.status === "interested" && <p className="rounded-xl bg-employer-soft p-3 text-center text-sm font-bold text-employer">🙋 {lang === "te" ? "అభ్యర్థి Accept చేసిన తర్వాత కాంటాక్ట్ తెరుచుకుంటుంది" : "Contact unlocks when the candidate taps Accept"}</p>}
-                        {applicant.phone && applicant.name && <ContactButtons phone={applicant.phone} whatsappText={`Namaste ${applicant.name}, this is ${member.name} regarding ${job.jobCode} on BharoSearch Health Jobs.`} />}
+                        {applicant.phone && applicant.name && <ContactButtons phone={applicant.phone} whatsappText={`Namaste ${applicant.name}, this is ${member.name} regarding ${job.jobCode} on Bharose Jobs · Health.`} />}
                         {applicant.status === "shortlisted" && <ChatPanel sourceType="application" sourceId={applicant.applicationId} />}
                         {applicant.status !== "declined" && <button type="button" onClick={() => void handleApplicationAction(applicant, "decline")} className="min-h-10 w-full text-xs font-bold text-muted-foreground underline">{lang === "te" ? "తిరస్కరించండి" : "Decline"}</button>}
                       </div>

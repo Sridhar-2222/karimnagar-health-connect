@@ -12,15 +12,15 @@ export function AppHeader({ pageKey }: { pageKey: string }) {
         <Link to="/" className="flex min-w-0 items-center gap-2.5">
           <img
             src="/icon-192.png"
-            alt="BharoSearch"
+            alt="Bharose Jobs"
             className="size-11 shrink-0 rounded-xl border border-border object-cover"
           />
           <div className="min-w-0 leading-tight">
             <span className="block truncate font-display text-base font-extrabold text-foreground sm:text-lg">
-              BharoSearch
+              Bharose Jobs
             </span>
             <span className="block truncate text-xs font-semibold text-primary">
-              {lang === "te" ? "కరీంనగర్ హెల్త్ జాబ్స్" : "Karimnagar Health"}
+              {lang === "te" ? "ఆరోగ్యం · కరీంనగర్" : "Health · Karimnagar"}
             </span>
           </div>
         </Link>
