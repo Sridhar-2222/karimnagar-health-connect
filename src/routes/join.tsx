@@ -300,11 +300,25 @@ function JoinPage() {
                 {creatingLogin ? "..." : tr(lang, "కొత్త లాగిన్ కోడ్ పొందండి", "Get a new login code")}
               </button>
             )}
-            <p className="text-sm font-bold text-muted-foreground">
-              {waitingForWhatsApp
-                ? tr(lang, "Send నొక్కి ఇక్కడికి తిరిగి రండి — మేము ప్రతి 3 సెకన్లకు చూస్తాము…", "Tap Send, then come back — checking every 3 seconds…")
-                : tr(lang, "వాట్సాప్ తెరుచుకుంటుంది, Send నొక్కి ఇక్కడికి తిరిగి రండి", "WhatsApp opens with the message ready. Tap Send and return here.")}
-            </p>
+            {waitingForWhatsApp ? (
+              <p className="text-sm font-bold text-muted-foreground">
+                {tr(lang, "Send నొక్కి ఇక్కడికి తిరిగి రండి — మేము ప్రతి 3 సెకన్లకు చూస్తాము…", "Tap Send, then come back — checking every 3 seconds…")}
+              </p>
+            ) : (
+              // Owner phone test, 13 Dec 2026: the button alone looked like "the app sends me back to the bot".
+              <ol className="space-y-2 text-left text-base font-bold text-foreground">
+                {[
+                  tr(lang, "పచ్చ బటన్ నొక్కండి", "Tap the green button"),
+                  tr(lang, "వాట్సాప్‌లో Send ➤ నొక్కండి", "In WhatsApp, press Send ➤"),
+                  tr(lang, "ఇక్కడికి తిరిగి రండి — లాగిన్ దానంతటదే అవుతుంది", "Come back here — you are signed in automatically"),
+                ].map((step, i) => (
+                  <li key={step} className="flex items-center gap-3">
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-whatsapp text-sm font-extrabold text-whatsapp-foreground">{i + 1}</span>
+                    {step}
+                  </li>
+                ))}
+              </ol>
+            )}
           </section>
         ) : (
           <>

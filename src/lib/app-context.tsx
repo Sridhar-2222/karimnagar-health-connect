@@ -16,6 +16,8 @@ import { LANGS, isPreviewHostname, type Lang, type MemberProfile, type MemberRol
 import { PAGE_AUDIO_HELP } from "./i18n";
 import { getSessionMember, getVapidConfig, savePushSubscription } from "./bharosearch.functions";
 import { DEMO_EMPLOYER, DEMO_SEEKER } from "./demo-data";
+import { claimWhatsAppLink } from "./whatsapp-login.functions";
+import { readOneTap, withoutOneTap } from "./one-tap";
 
 interface AppContextValue {
   lang: Lang;
@@ -61,10 +63,35 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const getSessionFn = useServerFn(getSessionMember);
   const getVapidFn = useServerFn(getVapidConfig);
   const savePushFn = useServerFn(savePushSubscription);
+  const claimLinkFn = useServerFn(claimWhatsAppLink);
 
   const refreshMember = React.useCallback(async () => {
     const key = getOrCreateDeviceKey();
     if (!key) return;
+    // One-tap sign-in: a Bharose Health Jobs button in WhatsApp opens the app with ?wl=<secret>. Take it out of the
+    // address at once (history, bookmarks, shared links), then exchange it once. Runs in the browser only, so a link
+    // preview robot that never runs the page cannot use it up.
+    const oneTap = readOneTap(window.location.search);
+    if (oneTap) {
+      window.history.replaceState(window.history.state, "", withoutOneTap(window.location.href));
+      try {
+        const res = await claimLinkFn({ data: { deviceKey: key, link: oneTap } });
+        if (res.ok) {
+          setRealMember(res.member);
+          setLoadingSession(false);
+          toast.success(tr(readStoredLang(), "✅ వాట్సాప్‌తో లాగిన్ అయ్యారు", "✅ Signed in with WhatsApp"));
+          return;
+        }
+        if (res.reason === "used" || res.reason === "expired") {
+          toast.info(
+            tr(readStoredLang(), "ఈ లింక్ ఇప్పటికే వాడారు లేదా గడువు ముగిసింది. అవసరమైతే \"వాట్సాప్‌తో లాగిన్\" నొక్కండి.",
+              "This link was already used or has expired. If needed, tap \"Login with WhatsApp\"."),
+          );
+        }
+      } catch (err) {
+        console.error("[Session] one-tap sign-in failed:", err);
+      }
+    }
     try {
       const found = await getSessionFn({ data: { deviceKey: key } });
       setRealMember(found);
@@ -73,7 +100,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setLoadingSession(false);
     }
-  }, [getSessionFn]);
+  }, [claimLinkFn, getSessionFn]);
 
   React.useEffect(() => {
     setLangState(readStoredLang());

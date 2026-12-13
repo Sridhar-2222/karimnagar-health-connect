@@ -61,6 +61,12 @@ export const HI: Record<string, string> = {
   "Tap Send, then come back — checking every 3 seconds…":
     "Send दबाएँ, फिर लौटें — हर 3 सेकंड जाँच रहे हैं…",
   "Valid for 15 minutes": "15 मिनट तक मान्य",
+  "Tap the green button": "हरा बटन दबाएँ",
+  "In WhatsApp, press Send ➤": "WhatsApp में Send ➤ दबाएँ",
+  "Come back here — you are signed in automatically": "यहाँ लौटें — आप अपने आप साइन इन हो जाएँगे",
+  "✅ Signed in with WhatsApp": "✅ WhatsApp से साइन इन हो गए",
+  "This link was already used or has expired. If needed, tap \"Login with WhatsApp\".":
+    "यह लिंक पहले इस्तेमाल हो चुका है या इसकी समय-सीमा खत्म हो गई है। ज़रूरत हो तो \"WhatsApp से लॉगिन\" दबाएँ।",
   "Code expired. Get a new code.": "कोड की अवधि ख़त्म। नया कोड लें।",
   "This code did not work. Get a new code.": "यह कोड काम नहीं किया। नया कोड लें।",
   "Get a new login code": "नया लॉगिन कोड लें",

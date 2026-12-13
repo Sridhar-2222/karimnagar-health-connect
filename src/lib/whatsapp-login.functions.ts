@@ -205,3 +205,49 @@ export const checkWhatsAppLogin = createServerFn({ method: "POST" })
       return { ok: true, member };
     },
   );
+
+// One-tap sign-in from the bot (owner, 13 Dec 2026). The bot's Bharose Health Jobs button carries ?wl=<24-character
+// secret>; the bot minted it for the WhatsApp number it is talking to (hj_login_link, service role). It works once, for
+// 15 minutes, and gives the same answer as the JOBS LOGIN check, so the person lands signed in without a trip back.
+const RX_LINK_RPC_URL = "https://fsftbvchnifshndssowe.supabase.co/rest/v1/rpc/hj_claim_link";
+
+export const claimWhatsAppLink = createServerFn({ method: "POST" })
+  .inputValidator((input) =>
+    z.object({ deviceKey: deviceKeySchema, link: z.string().regex(/^[A-Z2-9]{24}$/) }).parse(input),
+  )
+  .handler(
+    async ({ data }): Promise<
+      | { ok: true; member: MemberProfile }
+      | { ok: false; reason: "used" | "expired" | "bad_code" | "unavailable" }
+    > => {
+      const response = await fetch(RX_LINK_RPC_URL, {
+        method: "POST",
+        headers: {
+          apikey: RX_PUBLISHABLE_KEY,
+          "Content-Type": "application/json",
+          "Content-Profile": "public",
+          "Accept-Profile": "public",
+        },
+        body: JSON.stringify({ p_code: data.link }),
+      });
+      const body = await response.text();
+      if (!response.ok) {
+        console.error(`WhatsApp link RPC failed [${response.status}]: ${body}`);
+        return { ok: false, reason: "unavailable" };
+      }
+      const parsed = JSON.parse(body) as (RxClaimResult & { role?: string }) | (RxClaimResult & { role?: string })[];
+      const claimed = (Array.isArray(parsed) ? parsed[0] : parsed) ?? { ok: false, reason: "bad_code" };
+      if (!claimed.ok || !claimed.phone) {
+        const reason = claimed.reason === "used" ? "used" : claimed.reason === "expired" ? "expired" : "bad_code";
+        return { ok: false, reason };
+      }
+      const member = await bindVerifiedMember({
+        deviceKey: data.deviceKey,
+        role: claimed.role === "employer" ? "employer" : "seeker",
+        phone: claimed.phone,
+        whatsappName: claimed.name?.trim() ?? "",
+        waProfile: parseWhatsAppProfile(claimed.wa_profile),
+      });
+      return { ok: true, member };
+    },
+  );
