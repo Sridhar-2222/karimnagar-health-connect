@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.rxfingertip.healthjobs",
+      "sha256_cert_fingerprints": [
+        "48:96:C0:8A:39:DE:64:9A:63:83:ED:8E:6E:FB:F5:0C:B3:D3:D7:65:E7:83:06:EC:9F:BF:65:DA:8C:3D:95:AF"
+      ]
+    }
+  }
+]
