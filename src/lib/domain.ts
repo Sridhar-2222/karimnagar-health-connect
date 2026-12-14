@@ -93,7 +93,7 @@ export function getRoleLabel(id: string, lang: Lang): string {
   return role.nameEn;
 }
 
-export interface KarimnagarPlace {
+export interface TownPlace {
   id: string;
   nameEn: string;
   nameTe: string;
@@ -101,7 +101,7 @@ export interface KarimnagarPlace {
   lng: number;
 }
 
-export const KARIMNAGAR_PLACES: readonly KarimnagarPlace[] = [
+export const TOWN_PLACES: readonly TownPlace[] = [
   { id: "karimnagar", nameEn: "Karimnagar Town", nameTe: "కరీంనగర్ టౌన్", lat: 18.4386, lng: 79.1288 },
   { id: "huzurabad", nameEn: "Huzurabad", nameTe: "హుజూరాబాద్", lat: 18.2089, lng: 79.4036 },
   { id: "jammikunta", nameEn: "Jammikunta", nameTe: "జమ్మికుంట", lat: 18.2886, lng: 79.4712 },
@@ -122,7 +122,7 @@ export const KARIMNAGAR_PLACES: readonly KarimnagarPlace[] = [
 function findPlaceCoords(placeText: string): { lat: number; lng: number } | null {
   const needle = placeText.trim().toLowerCase();
   if (!needle) return null;
-  const hit = KARIMNAGAR_PLACES.find(
+  const hit = TOWN_PLACES.find(
     (p) =>
       needle.includes(p.id) ||
       needle.includes(p.nameEn.toLowerCase()) ||
@@ -220,6 +220,8 @@ export function buildCandidateCode(titles: string[], publicSeq: number): string 
 
 export function isProfileComplete(member: MemberProfile): boolean {
   if (!member.whatsappVerified || member.name === "WhatsApp Member") return false;
+  // New members start with no town (owner, 13 Dec 2026: no prefilled Karimnagar); onboarding asks for it.
+  if ((member.place ?? "").trim().length < 2) return false;
   return member.role === "seeker" ? member.titles.length > 0 : true;
 }
 
@@ -231,7 +233,7 @@ export function buildUrgentCode(publicSeq: number): string {
   return `URG-${String(publicSeq).padStart(4, "0")}`;
 }
 
-export function karimnagarDateKey(now = new Date()): string {
+export function indiaDateKey(now = new Date()): string {
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Asia/Kolkata",
     year: "numeric",
@@ -241,7 +243,7 @@ export function karimnagarDateKey(now = new Date()): string {
   const year = parts.find((part) => part.type === "year")?.value;
   const month = parts.find((part) => part.type === "month")?.value;
   const day = parts.find((part) => part.type === "day")?.value;
-  if (!year || !month || !day) throw new Error("Could not determine Karimnagar date.");
+  if (!year || !month || !day) throw new Error("Could not determine the date in India.");
   return `${year}-${month}-${day}`;
 }
 

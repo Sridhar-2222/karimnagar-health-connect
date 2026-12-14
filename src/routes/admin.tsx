@@ -20,7 +20,7 @@ export const Route = createFileRoute("/admin")({
       { title: "Admin — Bharose Health Jobs" },
       { name: "description", content: "PIN-protected administration dashboard for Bharose Health Jobs." },
       { property: "og:title", content: "Admin — Bharose Health Jobs" },
-      { property: "og:description", content: "Bharose Health Jobs Karimnagar admin counts, jobs, and members." },
+      { property: "og:description", content: "Bharose Health Jobs admin counts, jobs, and members." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

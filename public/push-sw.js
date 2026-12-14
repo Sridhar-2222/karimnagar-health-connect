@@ -3,7 +3,7 @@
 self.addEventListener("push", (event) => {
   let payload = {
     title: "Bharose Health Jobs",
-    body: "New healthcare job update in Karimnagar",
+    body: "New healthcare job update",
     url: "/",
   };
   try {

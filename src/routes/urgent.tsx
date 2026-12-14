@@ -10,7 +10,7 @@ import { ContactButtons } from "@/components/ContactButtons";
 import { ShiftRating } from "@/components/ShiftRating";
 import { VoiceInput } from "@/components/VoiceInput";
 import { useApp } from "@/lib/app-context";
-import { JOB_ROLES, getJobRole, getRoleLabel, isProfileComplete, karimnagarDateKey, type UrgentAvailability, type UrgentShift } from "@/lib/domain";
+import { JOB_ROLES, getJobRole, getRoleLabel, isProfileComplete, indiaDateKey, type UrgentAvailability, type UrgentShift } from "@/lib/domain";
 import { acceptUrgentShift, cancelUrgentAssignment, createUrgentShift, listUrgentShifts, updateAvailableToday, updateUrgentShiftStatus } from "@/lib/urgent-chat.functions";
 import { DEMO_URGENT_SHIFTS } from "@/lib/demo-data";
 import { Button } from "@/components/ui/button";
@@ -27,9 +27,9 @@ export const Route = createFileRoute("/urgent")({
   },
   head: () => ({
     meta: [
-      { title: "Urgent Healthcare Shifts in Karimnagar — Bharose Health Jobs" },
-      { name: "description", content: "Anonymous same-day healthcare shifts, instant matching, private chat, and ratings in Karimnagar." },
-      { property: "og:title", content: "Urgent Healthcare Shifts — Bharose Health Jobs Karimnagar" },
+      { title: "Urgent Healthcare Shifts — Bharose Health Jobs" },
+      { name: "description", content: "Anonymous same-day healthcare shifts, instant matching, private chat, and ratings." },
+      { property: "og:title", content: "Urgent Healthcare Shifts — Bharose Health Jobs" },
       { property: "og:description", content: "Available today alerts and anonymous urgent shifts with contact revealed only after acceptance." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -55,7 +55,7 @@ function UrgentPage() {
   const [loading, setLoading] = React.useState(true);
   const [busyId, setBusyId] = React.useState<string | null>(null);
   const [showForm, setShowForm] = React.useState(false);
-  const [form, setForm] = React.useState({ roleId: "staff_nurse_female", shiftDate: karimnagarDateKey(), startTime: "20:00", endTime: "08:00", payPerShift: "1500", neededCount: "1", place: member?.place ?? "Karimnagar Town", note: "" });
+  const [form, setForm] = React.useState({ roleId: "staff_nurse_female", shiftDate: indiaDateKey(), startTime: "20:00", endTime: "08:00", payPerShift: "1500", neededCount: "1", place: member?.place ?? "", note: "" });
 
   const completeEmployer = member?.role === "employer" && isProfileComplete(member);
   const completeSeeker = member?.role === "seeker" && isProfileComplete(member);
@@ -67,7 +67,7 @@ function UrgentPage() {
       if (roleFilter !== "all") demo = demo.filter((shift) => shift.roleId === roleFilter);
       if (placeFilter.trim()) demo = demo.filter((shift) => shift.place.toLowerCase().includes(placeFilter.trim().toLowerCase()));
       setShifts(demo);
-      setAvailability({ on: true, titles: member?.titles ?? [], place: member?.place ?? "Karimnagar Town" });
+      setAvailability({ on: true, titles: member?.titles ?? [], place: member?.place ?? "" });
       setLoading(false);
       return;
     }
@@ -194,7 +194,7 @@ function UrgentPage() {
         </section>
 
         {completeSeeker && <section className="surface-card space-y-3 rounded-2xl p-4">
-          <div className="flex items-center justify-between gap-3"><div><h2 className="text-base font-extrabold text-foreground">🟢 {tr(lang, "ఈరోజు అందుబాటులో", "Available today")}</h2><p className="text-xs font-medium text-muted-foreground">{tr(lang, "కరీంనగర్ అర్ధరాత్రి తర్వాత ఆటోమేటిక్ ఆఫ్", "Automatically expires at Karimnagar midnight")}</p></div><button type="button" disabled={busyId === "availability"} onClick={() => void toggleAvailability()} className={`min-h-12 rounded-xl border-2 px-4 text-sm font-extrabold ${availability.on ? "border-seeker bg-seeker text-seeker-foreground" : "border-border bg-secondary text-secondary-foreground"}`}>{availability.on ? "ON" : "OFF"}</button></div>
+          <div className="flex items-center justify-between gap-3"><div><h2 className="text-base font-extrabold text-foreground">🟢 {tr(lang, "ఈరోజు అందుబాటులో", "Available today")}</h2><p className="text-xs font-medium text-muted-foreground">{tr(lang, "అర్ధరాత్రి తర్వాత ఆటోమేటిక్ ఆఫ్", "Automatically expires at midnight")}</p></div><button type="button" disabled={busyId === "availability"} onClick={() => void toggleAvailability()} className={`min-h-12 rounded-xl border-2 px-4 text-sm font-extrabold ${availability.on ? "border-seeker bg-seeker text-seeker-foreground" : "border-border bg-secondary text-secondary-foreground"}`}>{availability.on ? "ON" : "OFF"}</button></div>
           <div><p className="mb-2 text-xs font-extrabold text-muted-foreground">{tr(lang, "ఈరోజు ఉద్యోగ శీర్షికలు", "Titles for today")}</p><div className="flex flex-wrap gap-2">{(member.titles ?? []).map((id) => { const selected = availability.titles.includes(id); return <button key={id} type="button" onClick={() => setAvailability((current) => ({ ...current, titles: selected ? current.titles.filter((title) => title !== id) : [...current.titles, id] }))} className={`min-h-11 rounded-xl border-2 px-3 text-xs font-extrabold ${selected ? "border-seeker bg-seeker-soft text-seeker" : "border-border bg-card text-muted-foreground"}`}>{getJobRole(id).icon} {getRoleLabel(id, lang)}</button>; })}</div></div>
           <VoiceInput value={availability.place} onChange={(place) => setAvailability((current) => ({ ...current, place }))} ariaLabel={tr(lang, "ఈరోజు ప్రాంతం", "Place today")} placeholder={tr(lang, "ఈరోజు ఊరు / పట్టణం", "Today's place")} />
           <button type="button" onClick={() => void enablePushAlerts()} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-seeker-border bg-seeker-soft text-sm font-extrabold text-seeker"><Bell className="size-4" />{pushEnabled ? (tr(lang, "అలర్ట్‌లు ఆన్", "Alerts on")) : (tr(lang, "అర్జెంట్ అలర్ట్‌లు ఆన్ చేయండి", "Turn on urgent alerts"))}</button>
@@ -204,7 +204,7 @@ function UrgentPage() {
           <button type="button" onClick={() => setShowForm((value) => !value)} className="tap-target w-full rounded-2xl bg-employer px-5 text-lg font-extrabold text-employer-foreground">🚨 {tr(lang, "అర్జెంట్ సిబ్బంది కావాలి", "Urgent need")}</button>
           {showForm && <form onSubmit={postUrgent} className="space-y-3 border-t border-border pt-4">
             <select aria-label={tr(lang, "ఉద్యోగ శీర్షిక", "Job title")} value={form.roleId} onChange={(event) => updateForm("roleId", event.target.value)} className="tap-target w-full rounded-xl border-2 border-input bg-card px-3 text-base font-bold text-foreground"><RoleOptions lang={lang} /></select>
-            <label className="block text-xs font-extrabold text-muted-foreground">{tr(lang, "తేదీ", "Date")}<input type="date" required min={karimnagarDateKey()} value={form.shiftDate} onChange={(event) => updateForm("shiftDate", event.target.value)} className="tap-target mt-1 w-full rounded-xl border-2 border-input bg-card px-3 text-base font-bold text-foreground" /></label>
+            <label className="block text-xs font-extrabold text-muted-foreground">{tr(lang, "తేదీ", "Date")}<input type="date" required min={indiaDateKey()} value={form.shiftDate} onChange={(event) => updateForm("shiftDate", event.target.value)} className="tap-target mt-1 w-full rounded-xl border-2 border-input bg-card px-3 text-base font-bold text-foreground" /></label>
             <div className="grid grid-cols-2 gap-3"><label className="text-xs font-extrabold text-muted-foreground">{tr(lang, "ప్రారంభం", "Start")}<input type="time" required value={form.startTime} onChange={(event) => updateForm("startTime", event.target.value)} className="tap-target mt-1 w-full rounded-xl border-2 border-input bg-card px-3 text-base font-bold text-foreground" /></label><label className="text-xs font-extrabold text-muted-foreground">{tr(lang, "ముగింపు", "End")}<input type="time" required value={form.endTime} onChange={(event) => updateForm("endTime", event.target.value)} className="tap-target mt-1 w-full rounded-xl border-2 border-input bg-card px-3 text-base font-bold text-foreground" /></label></div>
             <VoiceInput value={form.payPerShift} onChange={(value) => updateForm("payPerShift", value)} type="number" digitsOnly ariaLabel={tr(lang, "షిఫ్ట్ జీతం", "Pay per shift")} placeholder={tr(lang, "ఒక షిఫ్ట్‌కు ₹", "Pay per shift ₹")} required />
             <VoiceInput value={form.neededCount} onChange={(value) => updateForm("neededCount", value)} type="number" digitsOnly ariaLabel={tr(lang, "ఎంత మంది కావాలి", "Number needed")} placeholder={tr(lang, "ఎంత మంది కావాలి", "Number needed")} required />

@@ -27,7 +27,7 @@ export const Route = createFileRoute("/join")({
       { title: "WhatsApp Login — Bharose Health Jobs" },
       { name: "description", content: "Verify through the Bharose WhatsApp bot — no password or typed phone number." },
       { property: "og:title", content: "WhatsApp Login — Bharose Health Jobs" },
-      { property: "og:description", content: "One-tap WhatsApp verification for Karimnagar healthcare staff and employers." },
+      { property: "og:description", content: "One-tap WhatsApp verification for healthcare staff and employers." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -49,7 +49,7 @@ function JoinPage() {
   const [waitingForWhatsApp, setWaitingForWhatsApp] = React.useState(false);
   const [name, setName] = React.useState(realMember?.name ?? "");
   const [employerType, setEmployerType] = React.useState<EmployerType>(realMember?.employerType ?? "hospital");
-  const [place, setPlace] = React.useState(realMember?.place ?? "Karimnagar Town");
+  const [place, setPlace] = React.useState(realMember?.place ?? "");
   const [titles, setTitles] = React.useState<string[]>(realMember?.titles ?? []);
   const [openGroup, setOpenGroup] = React.useState<string | null>(null);
   const [qualification, setQualification] = React.useState(realMember?.qualification ?? "");
@@ -170,7 +170,7 @@ function JoinPage() {
       return;
     }
     if (!place.trim()) {
-      toast.error(tr(lang, "దయచేసి ఊరు / పట్టణం ఎంచుకోండి", "Please enter your Karimnagar town or village."));
+      toast.error(tr(lang, "దయచేసి ఊరు / పట్టణం ఎంచుకోండి", "Please enter your town or village."));
       return;
     }
     if (role === "seeker" && titles.length === 0) {

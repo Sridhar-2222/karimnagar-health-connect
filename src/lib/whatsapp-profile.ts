@@ -32,7 +32,7 @@ export function mapWhatsAppSeekerProfile(wa: WhatsAppProfile) {
     custom_title: role ? "" : profile.title,
     qualification: profile.qualification.slice(0, 120),
     experience_years: profile.experience_years,
-    place: profile.town.slice(0, 80) || "Karimnagar Town",
+    place: profile.town.slice(0, 80),
     expected_salary: profile.expected_salary,
     past_work: profile.past_work, skills: profile.skills,
     preferred_shift: profile.shift, languages: profile.languages,

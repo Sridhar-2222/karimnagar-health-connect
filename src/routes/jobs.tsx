@@ -27,9 +27,9 @@ export const Route = createFileRoute("/jobs")({
   },
   head: () => ({
     meta: [
-      { title: "Anonymous Healthcare Jobs in Karimnagar — Bharose Health Jobs" },
-      { name: "description", content: "Browse anonymous hospital, clinic, and pharmacy jobs across Karimnagar district." },
-      { property: "og:title", content: "Anonymous Healthcare Jobs in Karimnagar — Bharose Health Jobs" },
+      { title: "Anonymous Healthcare Jobs — Bharose Health Jobs" },
+      { name: "description", content: "Browse anonymous hospital, clinic, and pharmacy jobs." },
+      { property: "og:title", content: "Anonymous Healthcare Jobs — Bharose Health Jobs" },
       { property: "og:description", content: "Apply anonymously and unlock contact details only after an employer shortlists you." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -65,7 +65,7 @@ function JobsPage() {
 
   const loadJobs = React.useCallback(async () => {
     if (demoMode) {
-      const referencePlace = placeFilter.trim() || member?.place || "Karimnagar Town";
+      const referencePlace = placeFilter.trim() || member?.place || "";
       let list = DEMO_JOBS.map((job) => {
         const status = demoApplications[job.id];
         const shortlisted = status === "shortlisted";
@@ -86,7 +86,7 @@ function JobsPage() {
         list = list.filter((job) => job.place.toLowerCase().includes(query));
       }
       list.sort((a, b) =>
-        sortBy === "nearest"
+        sortBy === "nearest" && referencePlace
           ? getPlaceDistanceKm(a.place, referencePlace) - getPlaceDistanceKm(b.place, referencePlace)
           : b.createdAt.localeCompare(a.createdAt),
       );
@@ -217,7 +217,7 @@ function JobsPage() {
               <option value="all">{t("allRoles", lang)}</option>
               <RoleOptions lang={lang} />
             </select>
-            <VoiceInput value={placeFilter} onChange={setPlaceFilter} ariaLabel={t("allPlaces", lang)} placeholder={tr(lang, "ఊరు వెతకండి (కరీంనగర్...)", "Filter by town (Karimnagar...)")} />
+            <VoiceInput value={placeFilter} onChange={setPlaceFilter} ariaLabel={t("allPlaces", lang)} placeholder={tr(lang, "ఊరు వెతకండి...", "Filter by town...")} />
           </div>
           <div className="grid grid-cols-2 gap-2">
             <button type="button" onClick={() => setSortBy("nearest")} className={`min-h-12 rounded-xl border-2 text-sm font-extrabold ${sortBy === "nearest" ? "border-primary bg-primary text-primary-foreground" : "border-border bg-secondary text-secondary-foreground"}`}>📍 {t("nearestFirst", lang)}</button>

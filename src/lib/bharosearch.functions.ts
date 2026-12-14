@@ -56,7 +56,7 @@ const registerSchema = z.object({
   role: z.enum(["employer", "seeker"]),
   name: z.string().trim().min(2, "Enter a valid name").max(100),
   employerType: z.enum(["hospital", "clinic", "pharmacy"]).optional(),
-  place: z.string().trim().min(2, "Enter a village or town in Karimnagar").max(80),
+  place: z.string().trim().min(2, "Enter a village or town").max(80),
   titles: z.array(z.string()).max(10).optional(),
   qualification: z.string().trim().max(120).optional(),
   experienceYears: z.number().int().min(0).max(60).optional(),
@@ -198,11 +198,12 @@ export const listOpenJobs = createServerFn({ method: "POST" })
     });
 
     if (placeFilter) list = list.filter((job) => job.place.toLowerCase().includes(placeFilter));
-    const referencePlace = data.place?.trim() || verifiedCaller?.place || "Karimnagar Town";
+    // No known place → newest first (supervisor 7679384271: never rank by a default town).
+    const referencePlace = data.place?.trim() || verifiedCaller?.place || "";
     list.sort((a, b) => {
       const ratingDiff = (b.employerRatingAvg ?? 0) - (a.employerRatingAvg ?? 0);
       if (ratingDiff) return ratingDiff;
-      if (data.sortBy === "nearest") {
+      if (data.sortBy === "nearest" && referencePlace) {
         const distanceDiff = getPlaceDistanceKm(a.place, referencePlace) - getPlaceDistanceKm(b.place, referencePlace);
         return distanceDiff || b.createdAt.localeCompare(a.createdAt);
       }

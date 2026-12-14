@@ -8,7 +8,7 @@ import {
   canRevealContact,
   isChatReadOnly,
   isProfileComplete,
-  karimnagarDateKey,
+  indiaDateKey,
   getPlaceDistanceKm,
   isPreviewHostname,
   isValidIndianPhone,
@@ -92,8 +92,8 @@ describe("Bharose Health Jobs domain rules", () => {
   });
 
   it("expires Available today at Karimnagar midnight rather than UTC midnight", () => {
-    expect(karimnagarDateKey(new Date("2026-11-28T18:29:59Z"))).toBe("2026-11-28");
-    expect(karimnagarDateKey(new Date("2026-11-28T18:30:00Z"))).toBe("2026-11-29");
+    expect(indiaDateKey(new Date("2026-11-28T18:29:59Z"))).toBe("2026-11-28");
+    expect(indiaDateKey(new Date("2026-11-28T18:30:00Z"))).toBe("2026-11-29");
   });
 
   it("opens ratings only after an overnight urgent shift ends", () => {

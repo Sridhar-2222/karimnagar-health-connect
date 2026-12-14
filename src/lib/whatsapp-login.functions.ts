@@ -119,7 +119,7 @@ async function bindVerifiedMember(input: {
       phone,
       phone_verified_at: verifiedAt,
       device_key_hash: deviceKeyHash,
-      place: "Karimnagar Town",
+      place: "",
       titles: [],
       is_available: false,
       ...proofFields,

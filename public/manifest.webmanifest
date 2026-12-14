@@ -1,7 +1,7 @@
 {
   "name": "Bharose Health Jobs",
   "short_name": "Bharose Health Jobs",
-  "description": "Healthcare jobs in Karimnagar district, Telangana — hospitals, clinics, pharmacies & staff.",
+  "description": "Healthcare jobs — hospitals, clinics, pharmacies & staff.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

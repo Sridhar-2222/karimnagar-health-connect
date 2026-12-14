@@ -12,7 +12,7 @@ export const Route = createFileRoute("/welcome")({
       { title: "Your Opening Page — Bharose Health Jobs" },
       { name: "description", content: "Your Bharose Health Jobs member code and WhatsApp invite link." },
       { property: "og:title", content: "Your Opening Page — Bharose Health Jobs" },
-      { property: "og:description", content: "Your Karimnagar healthcare jobs member page." },
+      { property: "og:description", content: "Your Bharose Health Jobs member page." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -26,8 +26,8 @@ function WelcomePage() {
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   const shareMsg =
     lang === "te"
-      ? `🏥 భరోసే హెల్త్ జాబ్స్ (కరీంనగర్ జిల్లా) — ఆసుపత్రి, క్లినిక్, ఫార్మసీ ఉద్యోగాలు మరియు సిబ్బంది కోసం ఉచితంగా చేరండి: ${origin}`
-      : `🏥 Bharose Health Jobs (Karimnagar District) — Free healthcare jobs for hospitals, clinics, pharmacies & staff: ${origin}`;
+      ? `🏥 భరోసే హెల్త్ జాబ్స్ — ఆసుపత్రి, క్లినిక్, ఫార్మసీ ఉద్యోగాలు మరియు సిబ్బంది కోసం ఉచితంగా చేరండి: ${origin}`
+      : `🏥 Bharose Health Jobs — Free healthcare jobs for hospitals, clinics, pharmacies & staff: ${origin}`;
   const waShareUrl = `https://wa.me/?text=${encodeURIComponent(shareMsg)}`;
 
   if (loadingSession && !member) {
@@ -79,12 +79,12 @@ function WelcomePage() {
         ]
     : lang === "te"
       ? [
-          "కరీంనగర్ ఆసుపత్రి ఉద్యోగాలు చూసి 🙋 దరఖాస్తు నొక్కండి",
+          "ఆసుపత్రి ఉద్యోగాలు చూసి 🙋 దరఖాస్తు నొక్కండి",
           "“నేను ఇప్పుడు సిద్ధంగా ఉన్నాను” ఆన్‌లో ఉంచండి",
           "కొత్త ఉద్యోగం రాగానే తెలియడానికి అలర్ట్‌లు ఆన్ చేయండి",
         ]
       : [
-          "Browse Karimnagar jobs and tap 🙋 Apply",
+          "Browse jobs and tap 🙋 Apply",
           "Keep “I am available” on so employers can send an anonymous Interested request",
           "Turn on free alerts for matching new jobs near you",
         ];

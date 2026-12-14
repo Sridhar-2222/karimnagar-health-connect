@@ -1,4 +1,4 @@
-import { KARIMNAGAR_PLACES } from "@/lib/domain";
+import { TOWN_PLACES } from "@/lib/domain";
 import { tr } from "@/lib/i18n";
 import { useApp } from "@/lib/app-context";
 import { VoiceInput } from "./VoiceInput";
@@ -13,7 +13,8 @@ interface PlacePickerProps {
 
 export function PlacePicker({ id, value, onChange, placeholder, required }: PlacePickerProps) {
   const { lang } = useApp();
-  const quickPlaces = KARIMNAGAR_PLACES.slice(0, 8);
+  // Owner, 13 Dec 2026: no "Karimnagar" on any page. The town can still be typed; it is not shown as a quick choice.
+  const quickPlaces = TOWN_PLACES.filter((p) => p.id !== "karimnagar").slice(0, 8);
 
   return (
     <div className="space-y-2.5">
@@ -23,7 +24,7 @@ export function PlacePicker({ id, value, onChange, placeholder, required }: Plac
         onChange={onChange}
         {...(required !== undefined ? { required } : {})}
         placeholder={
-          placeholder ?? (tr(lang, "ఉదా: కరీంనగర్, హుజూరాబాద్, జమ్మికుంట", "e.g. Karimnagar Town, Huzurabad"))
+          placeholder ?? (tr(lang, "ఉదా: హుజూరాబాద్, జమ్మికుంట", "e.g. Huzurabad, Jammikunta"))
         }
       />
       <div className="flex flex-wrap gap-2">

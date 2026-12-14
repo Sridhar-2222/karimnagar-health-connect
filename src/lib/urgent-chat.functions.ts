@@ -5,7 +5,7 @@ import {
   canRateUrgentShift,
   getJobRole,
   getPlaceDistanceKm,
-  karimnagarDateKey,
+  indiaDateKey,
   type AdminExtrasData,
   type ChatSourceType,
   type ChatState,
@@ -78,7 +78,7 @@ export const updateAvailableToday = createServerFn({ method: "POST" })
     const { error } = await supabaseAdmin
       .from("members")
       .update({
-        available_today_date: data.on ? karimnagarDateKey() : null,
+        available_today_date: data.on ? indiaDateKey() : null,
         available_today_titles: titles,
         available_today_place: place,
       })
@@ -103,7 +103,7 @@ export const createUrgentShift = createServerFn({ method: "POST" })
   .inputValidator((input) => createUrgentSchema.parse(input))
   .handler(async ({ data }): Promise<{ shiftId: string; urgentCode: string; notifiedSeekers: number }> => {
     const employer = await requireVerifiedMember(data.deviceKey, "employer");
-    const today = karimnagarDateKey();
+    const today = indiaDateKey();
     if (data.shiftDate < today) throw new Error("Choose today or a future date.");
     if (data.startTime === data.endTime) throw new Error("Start and end time must be different.");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -175,7 +175,7 @@ export const listUrgentShifts = createServerFn({ method: "POST" })
       : null;
     const member = caller?.phone_verified_at ? caller : null;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const today = karimnagarDateKey();
+    const today = indiaDateKey();
     const isEmployer = member?.role === "employer";
     const isSeeker = member?.role === "seeker";
 
