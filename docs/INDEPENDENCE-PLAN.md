@@ -1,6 +1,6 @@
 # Bharose Health Jobs: independence plan (run with zero Lovable credits)
 
-Status: **PLAN, for supervisor review.** Nothing in this plan is live. Written 14 Dec 2026 on branch
+Status: **PLAN, reviewed (section 10), execution started on the branch.** Nothing in this plan is live. Written 14 Dec 2026 on branch
 `claude/project-thread-6wm8mg`. Owner task: "Bharose Health Jobs must function independently even when Lovable has
 zero credits."
 
@@ -122,7 +122,7 @@ Known risks:
 | Phase | Work | Changes anything live? | Gate |
 |---|---|---|---|
 | 0 | Audit, this plan, CI that only tests and builds, standalone schema file | No | Done on this branch |
-| 1 | Supervisor reviews this plan | No | Supervisor approval of the plan |
+| 1 | Review of this plan | No | Done 14 Dec in the supervisor's place, at the owner's direction (section 10). Not posted to PR #743. |
 | 2 | Static build proof: `vite.independent.config.ts`, thin client for the 31 functions, adapter that bundles them into `hj-api`, all on the branch; build artifact checked in CI | No | CI green; R1 settled |
 | 3 | Independent backend: apply `independent/db/schema.sql` as one migration (adds schema `hj` only), create bucket `hj-chat-media`, deploy `hj-api`, set secrets | Adds new objects to the bot project; changes nothing existing | Owner yes (A, C) |
 | 4 | Test site: deploy the static build to GitHub Pages from the branch by hand; run the full test list (section 6) against the new backend | New address only; the Lovable site and the bot links are untouched | Owner yes (B) |
@@ -183,3 +183,33 @@ afterwards:
 
 No second app is created. No existing data is dropped; the Lovable database is only read. Bharose Pharma (its
 repository and its Supabase project) is not touched. Nothing is bought.
+
+## 10. Review in the supervisor's place (14 Dec 2026, 23:59 IST)
+
+The owner wrote in the task: "Evoluate and go with execute, behalf of supervisor." This section is Claude's own
+review of the plan above. It is **not** a review by the ChatGPT Supervisor, and the plan was not posted to PR #743
+(that PR is in the bot repository, which this task could not open).
+
+Verdict: **go ahead**, with these conditions.
+
+1. **Prove the static build first (R1).** No backend object is created until the static build and the function
+   bundle pass in CI. If the static build cannot keep every screen and the `?wl=` link, stop and switch the hosting
+   to Cloudflare Workers with the code unchanged; the database plan stays the same.
+2. **`hj-api` may only reach schema `hj` and its own buckets (R2).** One database client, fixed to schema `hj`,
+   in one file. CI fails if any other file creates a client or names another schema or a bucket that does not
+   start with `hj-`.
+3. **Additive only in the bot project.** One migration that creates schema `hj`; no change to any existing table,
+   function, bucket, setting or secret of the bot. The exposed-schemas setting is changed by the owner in the
+   dashboard, by adding `hj` to the list already there, never from SQL.
+4. **Before the repository is made public:** repeat the secret scan on the final history, and confirm with the
+   owner. Verified today: only publishable keys are in the history.
+5. **Data copy is time-bound.** Lovable's mail gives 14 days from 14 Dec for the automatic restart, and the credit
+   refill is on 26 Dec. Export on 26 or 27 Dec. The acceptance test does not wait for it.
+6. **Release gates stay with the owner.** This review covers the plan and work on the branch. Using the bot's
+   Supabase project, making the repository public, cutover of the bot links and any Android release each need
+   the owner's own yes. Changes inside the bot repository follow that repository's own review.
+7. **Evidence for each phase** goes into this file: commit, CI run, and what was tested by hand.
+
+Evidence so far: commit `3d51b3d`, CI run 49360540679: 64 of 64 unit tests pass, the production build succeeds
+on GitHub's machines (outside Lovable), and `schema.sql` applies to a clean PostgreSQL 17 and passes
+`verify.sql`.
