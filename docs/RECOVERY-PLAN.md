@@ -30,12 +30,13 @@ Source inventoried: `Sridhar-2222/karimnagar-health-connect` `main` = `09c3b3ced
 
 ## 3. Backup: blocker first
 - **Blocker:** a paused database cannot be read, so nothing can be exported until it is running again.
-- **Only the owner can unblock it:** Lovable → project → Cloud. Restore if it is an inactivity pause; if it says usage or billing, that is a spending decision.
-- **Once it is readable**, run read-only steps in this order:
-  1. Schema snapshot (`pg_dump --schema-only`, or the information_schema plus `pg_policies` listing) and a diff against the migrations.
-  2. Data: every table as CSV, plus sequence values and `auth.users` count, and storage object list with sizes.
-  3. **Encrypt** the bundle with `age` (or 7-Zip AES-256) using a passphrase only the owner keeps, and write a `SHA256SUMS` file. The bundle goes to the owner's private storage only, **never into a repository** (applicant personal data).
-  4. **Restore rehearsal:** load the bundle into a throwaway local Postgres/Supabase (Docker). Compare row counts, sequence values, object counts and sha256 of the exports, then run the app's tests against it.
+- **Only the owner can unblock it:** Lovable → project → Cloud. Restore it if it is an inactivity pause. If the message says usage or billing, that is a spending decision for the owner.
+- **Once it is readable**, run these read-only steps in this order. The method is rehearsed end to end on synthetic data in `scripts/rehearsal/rehearse.sh` (`docs/REHEARSAL.md`, PR "portable build and rehearsal").
+  1. **Consistent snapshot, not per-table CSVs.** Use one `pg_dump -Fc --serializable-deferrable`: one transaction, so foreign keys and sequence values match each other. Also record a `verify.sql` fingerprint: rows and md5 per table, sequences, constraint validation, RLS, policies, grants, functions, triggers and indexes.
+  2. **Storage bytes, not just a list.** Export every `chat-media` object. Write a per-object SHA-256 manifest, and check that every `chat_messages.media_path` has an object.
+  3. **Owner-controlled encryption.** The owner runs `age-keygen` on their own device and shares only the public `age1…` line. Every file is encrypted to that key, with a `SHA256SUMS` over the ciphertexts. The private key and the bundle never go into a repository, chat or cloud session, because the data includes applicants' personal details.
+  4. **Restore verification before relying on it.** Restore from the encrypted files only, into a throwaway database. Check SHA256SUMS, run `pg_restore --single-transaction --exit-on-error` and check the object hashes. The fingerprint must be byte-identical. Run the post-restore checks: sequences continue, `accept_urgent_shift` works, foreign keys are enforced. A backup counts only after this passes.
+  5. Roles are not in `pg_dump`. The target must have `anon`, `authenticated` and `service_role`.
 
 ## 4. Where the backend could live (compare; no cost assumed zero)
 | Option | Security | Cost | Notes |
@@ -48,10 +49,29 @@ Source inventoried: `Sridhar-2222/karimnagar-health-connect` `main` = `09c3b3ced
 Recommendation: **A now** to stop the outage and take the backup. Then **B** when the owner accepts the cost (or a slot frees up), with C only as an explicitly accepted fallback.
 
 ## 5. Independent hosting: what "no runtime Lovable dependency" needs
-1. **Canonical URL:** `karimnagar-health-connect.lovable.app` belongs to Lovable and cannot be moved. Independence needs an **owner-owned domain** (about ₹800–1,500 a year, owner's decision), for example `jobs.<domain>`. Lovable is pointed at it first, so the later cutover is only a DNS change.
-2. **Front end + server functions:** build `bun run build` (TanStack Start output) and host it on a Node/Workers host such as Cloudflare Workers, whose free tier fits. Set the secrets from §2 there.
-3. **Android App Links:** `assetlinks.json` (PR #9) must be served on the new domain too, and the Android shell's host updated in the APK registry.
-4. **Bot links:** the bot's Health Jobs URLs change from lovable.app to the new domain in a reviewed bot release.
+1. **Canonical URL.** `karimnagar-health-connect.lovable.app` belongs to Lovable and cannot be moved, so independence needs a domain the owner controls.
+   - **First check** whether the owner already owns a domain (for example one used for another app) and use a subdomain such as `jobs.<domain>`.
+   - Buy one only if none exists. That costs about ₹800–1,500 a year and is the owner's decision.
+2. **Front end + server functions.**
+   - The same code builds for a plain Node server with `NITRO_PRESET=node-server npx vite build`, with no code change. Lovable's own build ignores that variable. This was checked locally only (see `docs/REHEARSAL.md` §2).
+   - **Not proven yet:** which host runs it in production, what it costs, behaviour under load, and web push from the new host. Do not choose or pay for a host until a staging run proves these.
+3. **Changing origin signs everyone out.**
+   - The device key is kept in `localStorage` (`src/lib/client-session.ts`), and browsers keep `localStorage` per origin. On a new domain every member starts with no device key, so they are signed out.
+   - Design: members sign in again with the existing WhatsApp login challenge, which is already the normal sign-in, so no new mechanism is needed.
+   - Before cutover, show a notice on the old origin: "we are moving, sign in again on the new address".
+   - Do not move device keys through URLs or QR codes.
+4. **Push subscriptions belong to the old origin.**
+   - The service worker and `PushManager` subscription are registered per origin, so the new origin has none. Members must allow notifications again on the new domain.
+   - Keep the same `VAPID_*` keys so that old subscriptions still deliver during the overlap.
+   - Rows in `push_subscriptions` whose endpoint returns 404/410 must be disabled, not deleted.
+   - Expect fewer push recipients until members come back.
+5. **Bot RPC trust (verify before cutover).**
+   - The server calls `fsftbvchnifshndssowe` `hj_claim_login` / `hj_claim_link` with the bot project's **publishable** key (`src/lib/whatsapp-login.functions.ts`). Anyone holding that public key can reach the RPC, so it is only as safe as its own checks.
+   - Before cutover, read those functions read-only and confirm: the code is single-use, it expires, it is bound to the device key hash and role, and it returns no phone number to a caller who does not hold the code.
+   - **One-tap login (`?wl=`) stays disabled** until a separate security review approves it.
+   - Moving Health Jobs does not change these URLs.
+6. **Android App Links:** `assetlinks.json` (PR #9) must be served on the new domain too, and the Android shell's host must be updated in the APK registry.
+7. **Bot links:** the bot's Health Jobs URLs change from lovable.app to the new domain in a reviewed bot release.
 
 ## 6. Staging plan (no production changes)
 1. Owner restores (A) → read-only diagnosis and encrypted backup (§3) → restore rehearsal locally.
@@ -62,7 +82,12 @@ Recommendation: **A now** to stop the outage and take the backup. Then **B** whe
    2. take a final delta export and load it;
    3. switch DNS;
    4. watch for 24 h.
-5. **Rollback:** switch DNS back to Lovable. The Lovable data stays untouched until the owner decides; delete nothing for at least 30 days.
+5. **Rollback is not just DNS.**
+   - Once the new backend has taken writes (new members, applications, chats), pointing DNS back to Lovable silently loses them. Rollback therefore needs one of:
+     - (a) **read-only freeze**: the new site goes read-only, writes made since cutover are exported as a **reverse delta** (rows with `created_at`/`updated_at` after the cutover time, plus new storage objects), loaded into the old backend and verified with the same fingerprint, and only then is DNS switched back;
+     - (b) a rollback window short enough (for example the first hour, with writes frozen) that no new writes exist.
+   - Members also lose their sign-in again (point 3 of §5), so plan the rollback notice as well.
+   - The Lovable data stays untouched until the owner decides. Delete nothing for at least 30 days.
 
 ## 7. Owner actions needed
 - Open Lovable → Health Jobs → Cloud and report the exact message (paused for inactivity, usage or billing). Restore only if it is free, or say "approve" for a cost.
