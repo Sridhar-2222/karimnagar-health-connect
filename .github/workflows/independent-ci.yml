@@ -1,0 +1,63 @@
+name: Independent build check
+
+# Proves the app builds and its tests pass outside Lovable, and that the standalone database schema applies
+# to a clean PostgreSQL. It deploys nothing and needs no secrets.
+
+on:
+  pull_request:
+  push:
+    branches: ['claude/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: independent-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    name: Tests and build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Install (exact versions from bun.lock)
+        run: bun install --frozen-lockfile
+      - name: Unit tests
+        run: bun run test
+      - name: Production build
+        run: bun run build
+
+  schema:
+    name: Database schema on clean PostgreSQL 17
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - name: schema.sql matches the migrations
+        run: |
+          ./independent/db/build-schema.sh
+          git diff --exit-code independent/db/schema.sql
+      - name: Create the roles Supabase provides
+        run: psql -v ON_ERROR_STOP=1 -c "CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN BYPASSRLS;"
+      - name: Apply the schema
+        run: psql -v ON_ERROR_STOP=1 -f independent/db/schema.sql
+      - name: Check what was created
+        run: |
+          psql -v ON_ERROR_STOP=1 -f independent/db/verify.sql
