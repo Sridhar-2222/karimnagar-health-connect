@@ -97,19 +97,7 @@ function HomePage() {
             </div>
           </Link>
 
-          <Link
-            to="/urgent"
-            className="tile-employer group flex min-h-28 items-center justify-between rounded-3xl p-5 transition-transform active:scale-[0.98] sm:col-span-2"
-          >
-            <div className="flex items-center gap-4">
-              <span className="text-5xl" aria-hidden="true">⚡</span>
-              <div>
-                <h2 className="text-2xl font-extrabold text-foreground">{tr(lang, "ఈరోజు / అర్జెంట్ షిఫ్టులు", "Today / Urgent shifts")}</h2>
-                <p className="text-sm font-bold text-employer">{lang === "te" ? "🚨 Urgent need · 🟢 Available today" : "🚨 అర్జెంట్ సిబ్బంది · 🟢 ఈరోజు అందుబాటులో"}</p>
-              </div>
-            </div>
-            <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-employer text-employer-foreground"><ArrowRight className="size-6" /></span>
-          </Link>
+          {/* D1 (feature register): the Urgent tile was a second entry to /urgent; the circles block keeps it. */}
         </section>
 
         {member && (
@@ -121,20 +109,7 @@ function HomePage() {
               <p className="truncate text-lg font-extrabold text-foreground">{member.name}</p>
               <WhatsAppProofBadge member={member} lang={lang} />
             </div>
-            <div className="flex gap-2">
-              <Link
-                to={member.role === "employer" ? "/employer" : "/jobs"}
-                className="flex min-h-12 items-center rounded-xl bg-primary px-4 text-sm font-extrabold text-primary-foreground"
-              >
-                {member.role === "employer" ? t("employerHub", lang) : t("jobs", lang)}
-              </Link>
-              <Link
-                to="/welcome"
-                className="flex min-h-12 items-center rounded-xl border-2 border-book-border bg-book-paper px-3.5 text-sm font-bold text-foreground"
-              >
-                {t("myCard", lang)}
-              </Link>
-            </div>
+            {/* D2, D3: the Jobs / Employer hub and My card buttons were second entries (tiles above, header code button). */}
           </section>
         )}
 
@@ -145,4 +120,3 @@ function HomePage() {
     </>
   );
 }
-
