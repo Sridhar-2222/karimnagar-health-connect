@@ -213,3 +213,34 @@ Verdict: **go ahead**, with these conditions.
 Evidence so far: commit `3d51b3d`, CI run 49360540679: 64 of 64 unit tests pass, the production build succeeds
 on GitHub's machines (outside Lovable), and `schema.sql` applies to a clean PostgreSQL 17 and passes
 `verify.sql`.
+
+## 11. Record of what exists (updated 15 Dec 2026)
+
+The owner said yes on 15 Dec to three things: a separate Health Jobs area in the bot's Supabase project, a public repository, and installing the app's packages on the build computer.
+
+| What | State on 15 Dec | Evidence |
+|---|---|---|
+| Static site, all 8 screens | Builds without the Lovable preset or address | GitHub run 49446216039, job "Independent static site" |
+| The app's 31 server functions in one file (`hj-api`) | All 31 run end to end on PostgreSQL 17 behind PostgREST; only schema `hj` and `hj-` buckets are reachable | Same run, job "All 31 server functions on PostgreSQL 17" |
+| Schema `hj` in the bot project (`fsftbvchnifshndssowe`) | Created 15 Dec from `independent/db/schema.sql`, empty apart from the 27 job roles | 12 tables, 12 with row security, 70 constraints, 1 policy, 2 functions, 5 triggers, 3 sequences, 55 indexes; seed and function text match the file by md5; browser roles cannot enter the schema |
+| Bucket `hj-chat-media` in the bot project | Created 15 Dec, private, 5 MB limit; no storage policy reaches it | Read back from the project |
+| Bot project's own objects | Unchanged. Its migration list still has 224 entries: the schema was added without a ledger entry, so the bot's own release process sees no foreign migration | Read back from the project |
+| Function `hj-api` in the bot project | Not deployed yet. Its entry file (`independent/api/supabase-function/index.ts`) loads the tested file from this repository by commit id, which needs the repository to be public | — |
+| Test site on GitHub Pages | Not published yet. The workflow `independent-pages.yml` publishes only after Pages is switched on | — |
+
+Owner-only steps that this session cannot do (the tools refuse repository and dashboard settings):
+
+1. GitHub: make this repository public.
+2. GitHub: Settings > Pages > Source: GitHub Actions.
+3. Supabase, bot project: Data API settings > Exposed schemas: add `hj`.
+4. Later: type the admin PIN into the function's secrets (name `ADMIN_PIN`).
+
+How to remove the test copy completely: delete function `hj-api`, empty and delete bucket `hj-chat-media`, `DROP SCHEMA hj CASCADE`. Nothing else in the bot project refers to them.
+
+### Related work by another session
+
+Two open pull requests in this repository, written on 14 Dec for supervisor review 7713799276, cover the data side: #10 (`docs/RECOVERY-PLAN.md`) and #11 (backup and restore rehearsal on synthetic data, and a build for a plain Node server). They are not merged and this branch does not change them.
+
+- They fit together with this plan: this branch gives hosting and a backend with no Lovable part and no new bill; #11 gives the tested method for the copy of the real data on 26 or 27 Dec (one consistent dump, file hashes, owner-held encryption key, fingerprint before and after). The copy should follow #11, loading into schema `hj` instead of `public`.
+- One difference to decide before go-live. #10 says the bot's project should not be the default home, because Health Jobs would share the bot's server key and its limits, and prefers an own Supabase project (a paid third project on the present free plan). This branch limits that risk in code (`hj-api` can only use schema `hj` and `hj-` buckets, checked on every change) but does not remove it. The test copy stays in the bot's project, as the owner approved; where the live copy lives is the owner's call at go-live.
+- #10 also notes that leaving the lovable.app address signs every member out once (they sign in again through WhatsApp) and that push notifications must be allowed again. Both apply to this plan too.
