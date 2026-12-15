@@ -1,7 +1,8 @@
 name: Independent build check
 
-# Proves the app builds and its tests pass outside Lovable, and that the standalone database schema applies
-# to a clean PostgreSQL. It deploys nothing and needs no secrets.
+# Proves the app builds and its tests pass outside Lovable, that the standalone database schema applies
+# to a clean PostgreSQL, that the static site builds, and that every server function works through hj-api
+# against that database. It deploys nothing and needs no secrets.
 
 on:
   pull_request:
@@ -31,6 +32,92 @@ jobs:
         run: bun run test
       - name: Production build
         run: bun run build
+
+  static:
+    name: Independent static site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install (exact versions from bun.lock)
+        run: bun install --frozen-lockfile
+      - name: Build the static site (no Lovable build preset, no Lovable address)
+        run: |
+          bunx vite build --config independent/web/vite.config.ts
+          node independent/web/postbuild.mjs
+      - name: Keep the built site
+        uses: actions/upload-artifact@v4
+        with:
+          name: independent-site
+          path: independent/web/dist/client
+          include-hidden-files: true
+          retention-days: 7
+
+  api:
+    name: All 31 server functions on PostgreSQL 17
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: postgres
+      # Test-only value for the throwaway database of this run.
+      HJ_TEST_JWT_SECRET: hj-ci-only-test-secret-0123456789abcdef
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Install (exact versions from bun.lock)
+        run: bun install --frozen-lockfile
+      - name: The committed hj-api file matches the source
+        run: |
+          node independent/api/build.mjs
+          git diff --exit-code independent/api/bundle/hj-api.js
+      - name: Safety check (schema hj only, hj- buckets only, no secret)
+        run: node independent/api/check.mjs
+      - name: Database with the roles Supabase provides and the hj schema
+        run: |
+          psql -v ON_ERROR_STOP=1 -c "CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN BYPASSRLS;"
+          psql -v ON_ERROR_STOP=1 -q -f independent/db/schema.sql
+      - name: Start PostgREST (the same data API Supabase runs), schema hj only
+        run: |
+          docker run -d --name postgrest --network host \
+            -e PGRST_DB_URI="postgres://postgres:postgres@localhost:5432/postgres" \
+            -e PGRST_DB_SCHEMAS="hj" \
+            -e PGRST_DB_ANON_ROLE="anon" \
+            -e PGRST_JWT_SECRET="$HJ_TEST_JWT_SECRET" \
+            -e PGRST_SERVER_PORT="3000" \
+            postgrest/postgrest:v12.2.3
+          for attempt in $(seq 1 30); do
+            if curl -fsS -o /dev/null http://127.0.0.1:3000/job_roles?limit=1 -H "Accept-Profile: hj"; then echo "PostgREST is up"; exit 0; fi
+            sleep 1
+          done
+          docker logs postgrest; exit 1
+      - name: Run every server function end to end (Deno, as on Supabase)
+        run: deno run --allow-net --allow-env --allow-read independent/api/test/e2e.mjs
+      - name: PostgREST log on failure
+        if: failure()
+        run: docker logs postgrest || true
 
   schema:
     name: Database schema on clean PostgreSQL 17
