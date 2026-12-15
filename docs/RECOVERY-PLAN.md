@@ -21,11 +21,11 @@ Source inventoried: `Sridhar-2222/karimnagar-health-connect` `main` = `09c3b3ced
 | Functions (2) | `accept_urgent_shift`, `set_updated_at` | Come with the migrations | — |
 | Triggers (5) | `*_set_updated_at` on applications, jobs, members, urgent_assignments, urgent_shifts | Come with the migrations | — |
 | RLS / grants | RLS enabled on 12 tables; grants mostly to `service_role` (server functions use the service key); `job_roles` readable by anon | Come with the migrations; **verify live policies match** | Live drift |
-| Identity / sign-in | **No Supabase Auth passwords.** Members are recognised by a device key (`members.device_key_hash`, sha256) plus WhatsApp login challenges, and through the bot project RPCs `hj_claim_login` / `hj_claim_link` | Rows move with `members`; no password migration. Check `auth.users` row count at diagnosis (template auth middleware exists) | Changing the backend URL keeps the device key in the phone, so members stay signed in **only if** `members` moves intact |
+| Identity / sign-in | **No Supabase Auth passwords.** Members are recognised by a device key kept in the browser's `localStorage` (`members.device_key_hash` holds its sha256), plus WhatsApp login challenges through the bot project RPCs `hj_claim_login` / `hj_claim_link` | Rows move with `members`; there is no password migration. Check the `auth.users` row count at diagnosis (template auth middleware exists) | Two cases: **(a) backend moves, web address stays the same:** the phone keeps its device key, so members stay signed in, provided `members` moves intact. **(b) web address changes:** the browser has no device key on the new origin, so **everyone is signed out** and signs in again through WhatsApp (§5.3). Case (b) applies whenever Health Jobs leaves the lovable.app address |
 | Storage | Private bucket `chat-media` (chat photos; signed URLs, 1 h) | Copy objects with their paths; recreate the bucket as private | Object count and bytes must match |
 | Secrets (server) | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_PIN`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Set again on the new host by the owner (never in chat) | **Keep the same VAPID keys**, or every push subscription breaks |
 | Scheduled tasks | None found in source or migrations | Confirm `cron.job` is empty at diagnosis | — |
-| Bot project trust | Server calls `fsftbvchnifshndssowe` RPCs `hj_claim_login` and `hj_claim_link` (WhatsApp sign-in from the bot) | Unchanged by a move: the URLs are fixed in code | The bot DB is production for the WhatsApp bot. Its CI allowlist issue with `hj_claim_link` is still open |
+| Bot project trust | Server calls `fsftbvchnifshndssowe` RPCs `hj_claim_login` and `hj_claim_link` (WhatsApp sign-in from the bot) | The URLs are fixed in code, so a Health Jobs move does not change them. The RPCs are called with the bot project's **publishable** key, so their own checks must be verified (§5.5) | The bot DB is production for the WhatsApp bot. Its CI allowlist issue with `hj_claim_link` is still open |
 | Hosting | Front end + server functions (TanStack Start) on Lovable; canonical URL is a **Lovable subdomain** | See §5 | A Lovable subdomain cannot be pointed elsewhere |
 
 ## 3. Backup: blocker first
@@ -37,6 +37,17 @@ Source inventoried: `Sridhar-2222/karimnagar-health-connect` `main` = `09c3b3ced
   3. **Owner-controlled encryption.** The owner runs `age-keygen` on their own device and shares only the public `age1…` line. Every file is encrypted to that key, with a `SHA256SUMS` over the ciphertexts. The private key and the bundle never go into a repository, chat or cloud session, because the data includes applicants' personal details.
   4. **Restore verification before relying on it.** Restore from the encrypted files only, into a throwaway database. Check SHA256SUMS, run `pg_restore --single-transaction --exit-on-error` and check the object hashes. The fingerprint must be byte-identical. Run the post-restore checks: sequences continue, `accept_urgent_shift` works, foreign keys are enforced. A backup counts only after this passes.
   5. Roles are not in `pg_dump`. The target must have `anon`, `authenticated` and `service_role`.
+  6. **What the snapshot does and does not make atomic.** `pg_dump` sees all tables at one instant, so foreign keys between tables match. It does **not** make three other things atomic with that instant:
+     - storage objects, which are exported by a separate tool at another time;
+     - writes that land after the snapshot;
+     - sequence calls after the snapshot (sequences are not rolled back, so the live value can move past the dump).
+
+     So the **final** export for a cutover needs one of:
+     - (a) **write freeze**: put the app in read-only mode, wait for in-flight requests, dump, export storage, fingerprint, and only then switch;
+     - (b) **reconcile**: after the storage export, compare the object list with every `media_path` (in both directions), compare the fingerprint of the dump with a fresh one taken afterwards, and re-export whatever changed.
+
+     A backup taken for safety only, with no cutover, may use (b).
+  7. **Restoring with the owner's key happens only where the owner is in control.** That means the owner's own computer, or a staging project the owner controls, with the owner present. The private key is never given to a cloud session, a freelancer or a repository. A session may run the restore steps there only if the owner is the one who decrypts.
 
 ## 4. Where the backend could live (compare; no cost assumed zero)
 | Option | Security | Cost | Notes |
@@ -75,7 +86,10 @@ Recommendation: **A now** to stop the outage and take the backup. Then **B** whe
 
 ## 6. Staging plan (no production changes)
 1. Owner restores (A) → read-only diagnosis and encrypted backup (§3) → restore rehearsal locally.
-2. Staging: new isolated project (B) or local Supabase, loaded from the rehearsal bundle. Run the app from a branch against staging and test sign-in, jobs, apply, urgent shifts, chat photo and push.
+2. Staging: a new isolated project (B) or local Supabase, loaded from the rehearsal bundle. Run the app from a branch against staging and test sign-in, jobs, apply, urgent shifts, chat photo and push. **Also verify in staging:**
+   - **storage is really private**: the `chat-media` bucket is private; anon and authenticated cannot list or read objects without a signed URL; signed URLs expire (1 h); a path from another conversation is refused;
+   - **RPC security**: `hj_claim_login` / `hj_claim_link` codes are single-use, expire, are bound to device and role, and leak no phone number to a caller without the code;
+   - the `SET ROLE` permission matrix from `scripts/rehearsal/permissions.sql` passes on the staging database itself.
 3. Reviewed PR: backend URL and keys come from environment only, with no Lovable-specific code at runtime.
 4. Cutover (needs owner + supervisor approval):
    1. freeze writes briefly;
@@ -83,10 +97,16 @@ Recommendation: **A now** to stop the outage and take the backup. Then **B** whe
    3. switch DNS;
    4. watch for 24 h.
 5. **Rollback is not just DNS.**
-   - Once the new backend has taken writes (new members, applications, chats), pointing DNS back to Lovable silently loses them. Rollback therefore needs one of:
-     - (a) **read-only freeze**: the new site goes read-only, writes made since cutover are exported as a **reverse delta** (rows with `created_at`/`updated_at` after the cutover time, plus new storage objects), loaded into the old backend and verified with the same fingerprint, and only then is DNS switched back;
-     - (b) a rollback window short enough (for example the first hour, with writes frozen) that no new writes exist.
-   - Members also lose their sign-in again (point 3 of §5), so plan the rollback notice as well.
+   - Once the new backend has taken writes, pointing DNS back to Lovable silently loses them. Rollback therefore needs one of:
+     - (a) **read-only freeze plus a reverse delta**: the new site goes read-only, then every change since cutover is copied back to the old backend and verified with the same fingerprint, and only then is DNS switched back;
+     - (b) a no-write rollback window (for example the first hour with writes frozen).
+   - **A reverse delta must include deletes and updates, not only new rows.** Timestamps are not enough:
+     - `chat_messages`, `member_blocks`, `reports`, `shift_ratings` and `push_subscriptions` have no `updated_at`;
+     - `push_subscriptions.enabled` and `whatsapp_login_challenges.consumed_at` change in place;
+     - unblocking deletes rows.
+   - So compute the delta by **primary-key comparison**: md5 of each row per id in the cutover snapshot versus now, which gives inserts, updates and deletes per table. Or install an **audit trigger** (insert, update and delete log) on every table at cutover, and replay it.
+   - Storage objects added or deleted since cutover go back the same way.
+   - Members also lose their sign-in again on the origin change (§5.3), so plan the rollback notice too.
    - The Lovable data stays untouched until the owner decides. Delete nothing for at least 30 days.
 
 ## 7. Owner actions needed
