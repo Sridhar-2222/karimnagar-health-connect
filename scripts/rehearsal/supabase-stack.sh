@@ -20,7 +20,7 @@ check() {  # label, expected-regex, actual
 }
 
 step "1. local stack: migrations 0000-0004 + synthetic fixtures"
-cd "$PROJ"
+mkdir -p "$PROJ" && cd "$PROJ"
 "$SB" init >/dev/null 2>&1 || true
 mkdir -p supabase/migrations
 i=0
