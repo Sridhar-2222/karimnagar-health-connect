@@ -92,3 +92,35 @@ jobs:
             build-smoke.log
             /tmp/hj-smoke-build.log
             /tmp/hj-smoke-srv.log
+
+  supabase-stack:
+    # Real local Supabase (gateway, PostgREST, GoTrue, Storage) in Docker, synthetic data only.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Install Supabase CLI v2.69.0 (sha256-pinned) and psql
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q postgresql-client
+          curl -sSL -o /tmp/sb.tgz https://github.com/supabase/cli/releases/download/v2.69.0/supabase_linux_amd64.tar.gz
+          echo "535c01bf0ecbb4c673c73f7df4d1dee54aea9d33ba726def3679f02d26cd0acb  /tmp/sb.tgz" | sha256sum -c -
+          mkdir -p /tmp/sbcli && tar -C /tmp/sbcli -xzf /tmp/sb.tgz
+          sudo install -m 0755 /tmp/sbcli/supabase /usr/local/bin/supabase
+          supabase --version | tee sb-versions.txt
+          test "$(supabase --version)" = "2.69.0"
+      - name: Local Supabase stack checks
+        run: |
+          set -o pipefail
+          PROJ=/tmp/sbproj bash scripts/rehearsal/supabase-stack.sh 2>&1 | tee supabase-stack.log
+          grep -q '^RESULT: PASS$' supabase-stack.log
+      - name: Record image versions
+        if: always()
+        run: docker ps -a --format '{{.Image}}' | sort -u | tee -a sb-versions.txt
+      - uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.6.0
+        if: always()
+        with:
+          if-no-files-found: error
+          name: supabase-stack-logs
+          path: |
+            sb-versions.txt
+            supabase-stack.log
