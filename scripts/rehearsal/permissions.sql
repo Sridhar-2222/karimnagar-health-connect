@@ -37,6 +37,16 @@ FROM unnest(ARRAY['anon','authenticated']) r,
      unnest(ARRAY['members','jobs','applications','push_subscriptions','whatsapp_login_challenges','urgent_shifts',
                   'urgent_assignments','shift_ratings','chat_messages','member_blocks','reports']) t
 ORDER BY 1;
+-- Writes to every private table are denied for both browser roles.
+SELECT pg_temp.expect(r, format(op, t), false)
+FROM unnest(ARRAY['anon','authenticated']) r,
+     unnest(ARRAY['members','jobs','applications','push_subscriptions','whatsapp_login_challenges','urgent_shifts',
+                  'urgent_assignments','shift_ratings','chat_messages','member_blocks','reports']) t,
+     unnest(ARRAY['INSERT INTO public.%I DEFAULT VALUES',
+                  'UPDATE public.%I SET id = id WHERE false',
+                  'DELETE FROM public.%I WHERE false',
+                  'TRUNCATE public.%I']) op
+ORDER BY 1;
 SELECT pg_temp.expect(r, 'INSERT INTO public.job_roles VALUES (''x'',''XX'',''x'',''x'',''x'',99)', false) FROM unnest(ARRAY['anon','authenticated']) r ORDER BY 1;
 SELECT pg_temp.expect(r, 'UPDATE public.job_roles SET name_en = name_en', false) FROM unnest(ARRAY['anon','authenticated']) r ORDER BY 1;
 SELECT pg_temp.expect(r, 'DELETE FROM public.job_roles', false) FROM unnest(ARRAY['anon','authenticated']) r ORDER BY 1;

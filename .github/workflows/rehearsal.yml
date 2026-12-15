@@ -15,8 +15,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - name: Install Postgres 16 (runner apt sources; major asserted) and age v1.2.1 (sha256-pinned)
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Install Postgres 16 (runner apt sources; major asserted), age v1.2.1 and PostgREST v12.2.3 (sha256-pinned)
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q postgresql-16 postgresql-client-16
@@ -25,12 +25,18 @@ jobs:
           echo "7df45a6cc87d4da11cc03a539a7470c15b1041ab2b396af088fe9990f7c79d50  /tmp/age.tgz" | sha256sum -c -
           tar -C /tmp -xzf /tmp/age.tgz
           sudo install -m 0755 /tmp/age/age /tmp/age/age-keygen /usr/local/bin/
+          curl -sSL -o /tmp/pgrst.tar.xz https://github.com/PostgREST/postgrest/releases/download/v12.2.3/postgrest-v12.2.3-linux-static-x64.tar.xz
+          echo "9f71269e61ac3a940281e93ff415760f5957e430e475ba4c3889f3ede7d5527c  /tmp/pgrst.tar.xz" | sha256sum -c -
+          tar -C /tmp -xJf /tmp/pgrst.tar.xz
+          sudo install -m 0755 /tmp/postgrest /usr/local/bin/postgrest
       - name: Versions
         run: |
           /usr/lib/postgresql/16/bin/postgres --version | tee versions.txt
           /usr/lib/postgresql/16/bin/postgres --version | grep -q ' 16\.' 
           age --version | tee -a versions.txt
           test "$(age --version)" = "v1.2.1"
+          postgrest --version | tee -a versions.txt
+          test "$(postgrest --version)" = "PostgREST 12.2.3"
       - name: Rehearsal (synthetic data only)
         run: |
           # The postgres user cannot enter /home/runner, so run from a copy it owns.
@@ -38,9 +44,10 @@ jobs:
           sudo -u postgres env PGBIN=/usr/lib/postgresql/16/bin TMPDIR=/tmp \
             bash /tmp/hj-src/scripts/rehearsal/rehearse.sh 2>&1 | tee rehearsal.log
           grep -q '^RESULT: PASS$' rehearsal.log
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.6.0
         if: always()
         with:
+          if-no-files-found: error
           name: rehearsal-logs
           path: |
             versions.txt
@@ -50,25 +57,38 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
         with:
           node-version: 22
-      - uses: oven-sh/setup-bun@v2
+      - uses: oven-sh/setup-bun@4bc047ad259df6fc24a6c9b0f9a0cb08cf17fbe5 # v2.0.1
+        with:
+          bun-version: 1.4.4
       - run: bun install --frozen-lockfile
       - name: Build with dummy env, scan output, run with no network
         run: |
           bash scripts/rehearsal/build-smoke.sh 2>&1 | tee build-smoke.log
           grep -q '^RESULT: PASS$' build-smoke.log
       - name: Pack node-server build
-        if: always()
-        run: tar -czf node-server-build.tgz .output || true
-      - uses: actions/upload-artifact@v4
-        if: always()
+        run: |
+          tar -czf node-server-build.tgz .output
+          sha256sum node-server-build.tgz | tee node-server-build.tgz.sha256
+      - uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.6.0
         with:
+          if-no-files-found: error
           name: portable-build
           path: |
             build-smoke.log
             /tmp/hj-smoke-build.log
             /tmp/hj-smoke-srv.log
             node-server-build.tgz
+            node-server-build.tgz.sha256
+      - uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.6.0
+        if: failure()
+        with:
+          name: portable-build-failure-logs
+          if-no-files-found: warn
+          path: |
+            build-smoke.log
+            /tmp/hj-smoke-build.log
+            /tmp/hj-smoke-srv.log

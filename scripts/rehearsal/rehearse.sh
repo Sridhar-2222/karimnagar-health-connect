@@ -25,6 +25,7 @@ for b in initdb pg_ctl psql pg_dump pg_restore; do [ -x "$PGBIN/$b" ] || fail "m
 for b in age age-keygen sha256sum tar; do command -v "$b" >/dev/null || fail "missing $b"; done
 
 cleanup() {
+  [ -n "${PGRST_PID:-}" ] && kill "$PGRST_PID" 2>/dev/null || true
   "$PGBIN/pg_ctl" -D "$WORK/pg" -m fast stop >/dev/null 2>&1 || true
   if [ "${KEEP:-0}" = 1 ]; then echo "kept: $WORK"; else rm -rf "$WORK"; fi
 }
@@ -192,25 +193,40 @@ MUTATIONS=(
   "index changed|DROP INDEX public.reports_created_idx; CREATE INDEX reports_created_idx ON public.reports (created_at)"
   "sequence is_called|SELECT setval('public.member_public_seq', (SELECT last_value FROM public.member_public_seq), false)"
   "sequence value|SELECT setval('public.job_public_seq', 1)"
+  "sequence cache|ALTER SEQUENCE public.urgent_public_seq CACHE 20"
+  "sequence max|ALTER SEQUENCE public.urgent_public_seq MAXVALUE 9999"
+  "sequence cycle|ALTER SEQUENCE public.urgent_public_seq CYCLE"
+  "table owner|ALTER TABLE public.reports OWNER TO service_role"
+  "function owner|ALTER FUNCTION public.accept_urgent_shift(uuid, uuid) OWNER TO service_role"
+  "default ACL|ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO anon"
+  "role membership|GRANT service_role TO anon @@UNDO@@ REVOKE service_role FROM anon"
+  "role attribute|ALTER ROLE authenticated BYPASSRLS @@UNDO@@ ALTER ROLE authenticated NOBYPASSRLS"
 )
 i=0
 for m in "${MUTATIONS[@]}"; do
-  label="${m%%|*}"; sql="${m#*|}"; i=$((i+1))
+  label="${m%%|*}"; rest="${m#*|}"; sql="${rest%% @@UNDO@@ *}"; undo=""; [ "$rest" != "$sql" ] && undo="${rest#* @@UNDO@@ }"
+  i=$((i+1))
   psqlq -d postgres -c "CREATE DATABASE mut$i TEMPLATE restored" >/dev/null
   psqlq -d "mut$i" -c "$sql" >/dev/null || fail "mutation '$label' did not apply"
   psqlq -d "mut$i" -f "$HERE/verify.sql" > "$WORK/fp.mut$i" || fail "fingerprint mut$i"
+  # Roles are cluster-wide: undo role changes at once so later steps see the original roles.
+  if [ -n "$undo" ]; then psqlq -d "mut$i" -c "$undo" >/dev/null || fail "undo '$label'"; fi
   if diff -q "$WORK/r/fingerprint.source" "$WORK/fp.mut$i" >/dev/null; then fail "fingerprint missed: $label"; fi
   echo "detected: $label"
   [ "$label" = "table grant" ] && GRANT_DB="mut$i"
   [ "$label" = "function acl" ] && FUNC_DB="mut$i"
 done
 
+psqlq -d restored -f "$HERE/verify.sql" > "$WORK/fingerprint.after-mutations" || fail "fingerprint after mutations"
+diff -q "$WORK/r/fingerprint.source" "$WORK/fingerprint.after-mutations" >/dev/null || fail "role mutations leaked into restored"
+echo "$i weakenings detected; restored database unchanged afterwards"
+
 step "8c. real permissions with SET ROLE (anon, authenticated, service_role)"
 psqlq -d restored -f "$HERE/permissions.sql" > "$WORK/perm" 2>&1 || { cat "$WORK/perm"; fail "permission check"; }
 grep -q 'RLS LEAK' "$WORK/perm" && fail "RLS leak"
 oks=$(grep -c '^ok ' "$WORK/perm")
 echo "$oks permission checks passed"
-[ "$oks" -eq 51 ] || fail "expected exactly 51 permission checks, got $oks"
+[ "$oks" -eq 139 ] || fail "expected exactly 139 permission checks, got $oks"
 for db in "$GRANT_DB" "$FUNC_DB"; do
   if psqlq -d "$db" -f "$HERE/permissions.sql" > "$WORK/perm.$db" 2>&1; then fail "permission check missed a widened grant in $db"; fi
   grep -q 'PERMISSION MISMATCH: anon' "$WORK/perm.$db" || { cat "$WORK/perm.$db"; fail "permission check in $db failed for the wrong reason"; }
@@ -242,6 +258,153 @@ cat "$WORK/post"
 grep -q '^seq ok$' "$WORK/post" || fail "member sequence did not continue"
 grep -q '^codes unique$' "$WORK/post" || fail "urgent codes collide"
 grep -q '^accepted$' "$WORK/post" || fail "accept_urgent_shift after restore"
+
+step "10. rollback reverse delta (after cutover writes: inserts, in-place updates with no updated_at, deletes, new and removed objects)"
+psqlq -d postgres -c "CREATE DATABASE cut_old TEMPLATE restored" -c "CREATE DATABASE cut_new TEMPLATE restored" >/dev/null
+cp -r "$WORK/r/media" "$WORK/media-old"; cp -r "$WORK/r/media" "$WORK/media-new"
+# Synthetic writes on the "new" backend after cutover.
+psqlq -d cut_new >/dev/null <<'SQL' || fail "cutover writes"
+INSERT INTO public.members (id, role, member_code, name, phone, device_key_hash, place, phone_verified_at)
+VALUES ('00000000-0000-4000-8000-000000000014','seeker','TEST-S4','Test Seeker Four','+910000000014','synthetic-dk-s4','Test Town',now());
+INSERT INTO public.applications (id, job_id, seeker_id) VALUES ('00000000-0000-4000-8000-000000000203','00000000-0000-4000-8000-000000000101','00000000-0000-4000-8000-000000000014');
+INSERT INTO public.chat_messages (id, application_id, sender_id, recipient_id, kind, body, media_path)
+VALUES ('00000000-0000-4000-8000-000000000404','00000000-0000-4000-8000-000000000203','00000000-0000-4000-8000-000000000014','00000000-0000-4000-8000-000000000001','photo','','synthetic/a3/photo-2.bin');
+INSERT INTO public.jobs (employer_id, role_id, salary_min, salary_max, shift, place)
+VALUES ('00000000-0000-4000-8000-000000000002','lab_technician',10000,12000,'day','Test Town');
+UPDATE public.members SET name = 'Test Seeker One (renamed)' WHERE member_code = 'TEST-S1';
+UPDATE public.push_subscriptions SET enabled = false;                       -- table has no updated_at
+UPDATE public.whatsapp_login_challenges SET consumed_at = now();             -- table has no updated_at
+DELETE FROM public.member_blocks;                                            -- unblock = delete
+DELETE FROM public.chat_messages WHERE id = '00000000-0000-4000-8000-000000000402';  -- photo message removed
+SQL
+mkdir -p "$WORK/media-new/synthetic/a3"
+printf 'synthetic object synthetic/a3/photo-2.bin\n' | sha256sum | head -c 64 > "$WORK/media-new/synthetic/a3/photo-2.bin"
+rm "$WORK/media-new/synthetic/a1/photo-1.bin"
+psqlq -d cut_new -f "$HERE/verify.sql" > "$WORK/fp.cut_new" || fail "fingerprint cut_new"
+manifest() { (cd "$1" && find . -type f | sort | sed 's|^\./||' | xargs -r sha256sum); }
+# Copy the new tables into the old database, then compute and apply the delta.
+load_incoming() {
+  psqlq -d "$1" -c "CREATE SCHEMA incoming" >/dev/null
+  for t in job_roles members jobs applications push_subscriptions whatsapp_login_challenges urgent_shifts urgent_assignments shift_ratings chat_messages member_blocks reports; do
+    psqlq -d "$1" -c "CREATE TABLE incoming.$t (LIKE public.$t)" >/dev/null
+    psqlq -d cut_new -c "\copy (SELECT * FROM public.$t) TO STDOUT" | psqlq -d "$1" -c "\copy incoming.$t FROM STDIN" || fail "copy $t"
+  done
+}
+psqlq -d postgres -c "CREATE DATABASE cut_ts TEMPLATE cut_old" >/dev/null
+load_incoming cut_old
+PGOPTIONS='-c rehearsal.mode=full' psqlq -d cut_old -f "$HERE/delta.sql" > "$WORK/delta.out" || { cat "$WORK/delta.out"; fail "apply delta"; }
+cat "$WORK/delta.out"
+# sequences: copy the new values (nextval is not transactional, so they are part of the delta)
+psqlq -d cut_new -At -c "SELECT format('SELECT setval(%L, %s, %s);', 'public.' || sequencename,
+  (xpath('/row/v/text()', query_to_xml(format('SELECT last_value AS v FROM public.%I', sequencename), false, true, '')))[1]::text,
+  (xpath('/row/c/text()', query_to_xml(format('SELECT is_called AS c FROM public.%I', sequencename), false, true, '')))[1]::text)
+  FROM pg_sequences WHERE schemaname = 'public'" | psqlq -d cut_old >/dev/null || fail "sequence delta"
+# objects: add the new ones, remove the deleted ones, by manifest
+comm -13 <(manifest "$WORK/media-old" | awk '{print $2}') <(manifest "$WORK/media-new" | awk '{print $2}') | while read -r p; do
+  safe_path "$p" || fail "unsafe path $p"; mkdir -p "$WORK/media-old/$(dirname "$p")"; cp "$WORK/media-new/$p" "$WORK/media-old/$p"; echo "object added: $p"; done
+comm -23 <(manifest "$WORK/media-old" | awk '{print $2}') <(manifest "$WORK/media-new" | awk '{print $2}') | while read -r p; do
+  safe_path "$p" || fail "unsafe path $p"; rm "$WORK/media-old/$p"; echo "object removed: $p"; done
+psqlq -d cut_old -f "$HERE/verify.sql" > "$WORK/fp.cut_old" || fail "fingerprint cut_old"
+diff -u "$WORK/fp.cut_new" "$WORK/fp.cut_old" || fail "old database differs from new after the reverse delta"
+[ "$(manifest "$WORK/media-old")" = "$(manifest "$WORK/media-new")" ] || fail "objects differ after the reverse delta"
+for need in "delta members inserts=1 updates=1 deletes=0" "delta push_subscriptions inserts=0 updates=1 deletes=0" \
+            "delta whatsapp_login_challenges inserts=0 updates=1 deletes=0" "delta member_blocks inserts=0 updates=0 deletes=1" \
+            "delta chat_messages inserts=1 updates=0 deletes=1"; do
+  grep -qxF "$need" "$WORK/delta.out" || fail "expected '$need'"
+done
+echo "old == new after the reverse delta (fingerprint and objects); updates without updated_at and deletes included"
+# negative control: an inserts-only delta (what a timestamp filter would give) must NOT match
+load_incoming cut_ts
+PGOPTIONS='-c rehearsal.mode=inserts-only' psqlq -d cut_ts -f "$HERE/delta.sql" >/dev/null || fail "apply inserts-only delta"
+psqlq -d cut_ts -f "$HERE/verify.sql" > "$WORK/fp.cut_ts" || fail "fingerprint cut_ts"
+diff -q "$WORK/fp.cut_new" "$WORK/fp.cut_ts" >/dev/null && fail "inserts-only delta matched (control is broken)"
+echo "negative control: an inserts-only delta leaves the old database different, as expected"
+
+step "11. API authorization through PostgREST (the REST layer Supabase serves at /rest/v1), on the restored database"
+# Stand-in for Supabase's API gateway: PostgREST with an authenticator role that may switch only
+# to anon, authenticated and service_role, and HS256 JWTs signed with a throwaway secret.
+# Not covered here: Supabase's gateway apikey check, GoTrue sign-in, Storage API.
+PGRST="${POSTGREST_BIN:-$(command -v postgrest || true)}"
+# Ready = our own PostgREST is alive and its schema cache answers (not 503).
+wait_pgrst() {
+  local i c
+  for i in $(seq 1 60); do
+    kill -0 "$PGRST_PID" 2>/dev/null || { cat "$WORK"/pgrst*.log; fail "PostgREST exited (port 55433 busy?)"; }
+    c=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:55433/job_roles?limit=1 || true)
+    [ "$c" = 200 ] && return 0; sleep 0.5
+  done
+  fail "PostgREST not ready"
+}
+[ -x "$PGRST" ] || fail "PostgREST binary not found (set POSTGREST_BIN)"
+echo "$("$PGRST" --version)"
+JWT_SECRET="$(head -c 48 /dev/urandom | base64 -w0 | tr -d '/+=' | head -c 48)"
+psqlq -d restored >/dev/null <<'SQL' || fail "authenticator role"
+CREATE ROLE rehearsal_authenticator LOGIN NOINHERIT;
+GRANT anon, authenticated, service_role TO rehearsal_authenticator;
+SQL
+cat > "$WORK/pgrst.conf" <<CONF
+db-uri = "postgresql://rehearsal_authenticator@/restored?host=$WORK&port=$PORT"
+db-schemas = "public"
+db-anon-role = "anon"
+jwt-secret = "$JWT_SECRET"
+server-host = "127.0.0.1"
+server-port = 55433
+CONF
+"$PGRST" "$WORK/pgrst.conf" > "$WORK/pgrst.log" 2>&1 &
+PGRST_PID=$!
+wait_pgrst
+b64url() { base64 -w0 | tr '+/' '-_' | tr -d '='; }
+jwt() {  # $1 = payload JSON, $2 = secret
+  local h p s; h=$(printf '{"alg":"HS256","typ":"JWT"}' | b64url); p=$(printf '%s' "$1" | b64url)
+  s=$(printf '%s.%s' "$h" "$p" | openssl dgst -sha256 -hmac "$2" -binary | b64url); printf '%s.%s.%s' "$h" "$p" "$s"
+}
+EXP=$(( $(date +%s) + 600 ))
+T_AUTH=$(jwt "{\"role\":\"authenticated\",\"exp\":$EXP}" "$JWT_SECRET")
+T_SVC=$(jwt "{\"role\":\"service_role\",\"exp\":$EXP}" "$JWT_SECRET")
+T_BADSIG=$(jwt "{\"role\":\"service_role\",\"exp\":$EXP}" "wrong-secret-wrong-secret-wrong-secret-0000")
+T_EXPIRED=$(jwt "{\"role\":\"service_role\",\"exp\":$(( $(date +%s) - 60 ))}" "$JWT_SECRET")
+T_SUPER=$(jwt "{\"role\":\"rehearsal\",\"exp\":$EXP}" "$JWT_SECRET")
+api_n=0
+api() {  # $1 label, $2 token or -, $3 method, $4 path, $5 expected codes (regex), [$6 body]
+  local auth=() code; [ "$2" != - ] && auth=(-H "Authorization: Bearer $2")
+  code=$(curl -s -o "$WORK/api.body" -w '%{http_code}' -X "$3" "${auth[@]}" -H 'Content-Type: application/json' \
+         ${6:+--data "$6"} "http://127.0.0.1:55433$4")
+  [[ "$code" =~ ^($5)$ ]] || { echo "API MISMATCH: $1 $3 $4 -> $code (expected $5): $(head -c 300 "$WORK/api.body")"; fail "api"; }
+  api_n=$((api_n+1)); echo "ok api $1 $3 $4 -> $code"
+}
+api anon - GET "/job_roles?select=id" 200; [ "$(grep -o '"id"' "$WORK/api.body" | wc -l)" = 27 ] || fail "anon job_roles count"
+for t in members jobs applications push_subscriptions whatsapp_login_challenges urgent_shifts urgent_assignments shift_ratings chat_messages member_blocks reports; do
+  api anon - GET "/$t?select=*" '401|403'
+  api authenticated "$T_AUTH" GET "/$t?select=*" '401|403'
+  api anon - POST "/$t" '401|403' '{}'
+  api authenticated "$T_AUTH" PATCH "/$t?id=eq.00000000-0000-4000-8000-000000000001" '401|403' '{}'
+  api authenticated "$T_AUTH" DELETE "/$t?id=eq.00000000-0000-4000-8000-000000000001" '401|403'
+done
+api anon - POST "/job_roles" '401|403' '{"id":"x","code_prefix":"XX","name_en":"x","name_te":"x","icon":"x","sort_order":99}'
+api authenticated "$T_AUTH" PATCH "/job_roles?id=eq.pharmacist" '401|403' '{"name_en":"hacked"}'
+api anon - POST "/rpc/accept_urgent_shift" '401|403|404' '{"p_shift_id":"00000000-0000-4000-8000-000000000301","p_seeker_id":"00000000-0000-4000-8000-000000000012"}'
+api authenticated "$T_AUTH" POST "/rpc/accept_urgent_shift" '401|403|404' '{"p_shift_id":"00000000-0000-4000-8000-000000000301","p_seeker_id":"00000000-0000-4000-8000-000000000012"}'
+api bad-signature "$T_BADSIG" GET "/members?select=id" 401
+api expired "$T_EXPIRED" GET "/members?select=id" 401
+api superuser-claim "$T_SUPER" GET "/members?select=id" '401|403'
+api service_role "$T_SVC" GET "/members?select=id" 200; [ "$(grep -o '"id"' "$WORK/api.body" | wc -l)" = 5 ] || fail "service_role members count"
+# the fixture shift is already filled, so the function itself answers shift_not_open (proves it ran)
+api service_role "$T_SVC" POST "/rpc/accept_urgent_shift" 200 '{"p_shift_id":"00000000-0000-4000-8000-000000000301","p_seeker_id":"00000000-0000-4000-8000-000000000011"}'
+grep -q "shift_not_open" "$WORK/api.body" || { cat "$WORK/api.body"; fail "service_role rpc result"; }
+kill $PGRST_PID; wait $PGRST_PID 2>/dev/null || true
+[ "$api_n" -eq 65 ] || fail "expected exactly 65 API checks, got $api_n"
+echo "$api_n API checks passed"
+# negative control: widen a grant and the same API check must fail
+psqlq -d restored -c "GRANT SELECT ON public.members TO anon; CREATE POLICY rehearsal_leak ON public.members FOR SELECT TO anon USING (true)" >/dev/null
+"$PGRST" "$WORK/pgrst.conf" > "$WORK/pgrst2.log" 2>&1 &
+PGRST_PID=$!
+wait_pgrst
+code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:55433/members?select=id")
+kill $PGRST_PID; wait $PGRST_PID 2>/dev/null || true
+psqlq -d restored -c "DROP POLICY rehearsal_leak ON public.members; REVOKE SELECT ON public.members FROM anon" >/dev/null
+[ "$code" = 200 ] || fail "negative control: widened grant not visible through the API (got $code)"
+echo "negative control: after widening, anon reads members through the API (200), so the API check is live"
+psqlq -d restored -c "DROP OWNED BY rehearsal_authenticator; DROP ROLE rehearsal_authenticator" >/dev/null
 
 echo
 echo "RESULT: PASS"
