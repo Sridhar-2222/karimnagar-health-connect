@@ -38,7 +38,8 @@ Source inventoried: `Sridhar-2222/karimnagar-health-connect` `main` = `09c3b3ced
        - (a) a direct connection string with a role that can read all 12 tables and their sequences;
        - (b) the Lovable connector's read-only query only, which gives no `pg_dump`, so it is a weaker path: per-table export inside one `REPEATABLE READ` transaction, if the connector allows that;
        - (c) Storage download rights for `chat-media`.
-     - Until one of these is confirmed, "backup" means only what that path can produce. Nothing here is promised.
+     - **Both are required where media exists.** A recovery needs a database path ((a), or (b) as the weaker option) **and** (c) Storage download rights for `chat-media`, because `chat_messages.media_path` points at those objects. Either one alone is **not** a recovery: the database without its objects leaves broken photo and voice messages, and objects without the database have nothing to point at them. If `chat_messages` has no `media_path` rows at diagnosis, (c) is not needed, and that must be shown by a count.
+     - Until the required paths are confirmed, "backup" means only what they can produce. Nothing here is promised.
   1. **Consistent snapshot, not per-table CSVs.** One `pg_dump -Fc --serializable-deferrable` reads **all table rows** at one instant, so foreign keys between tables match.
      - **Sequences are not part of that snapshot.** `pg_dump` reads each sequence's current value, and `nextval` is not transactional. So a dumped sequence value can be **higher** than the highest number in the dumped rows, which leaves gaps but no collisions. It is never guaranteed to equal it.
      - Also record a `verify.sql` fingerprint: rows and md5 per table, sequences, constraint definitions, RLS, policies, grants, owners, functions, triggers and indexes.
