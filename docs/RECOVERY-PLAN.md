@@ -32,7 +32,16 @@ Source inventoried: `Sridhar-2222/karimnagar-health-connect` `main` = `09c3b3ced
 - **Blocker:** a paused database cannot be read, so nothing can be exported until it is running again.
 - **Only the owner can unblock it:** Lovable → project → Cloud. Restore it if it is an inactivity pause. If the message says usage or billing, that is a spending decision for the owner.
 - **Once it is readable**, run these read-only steps in this order. The method is rehearsed end to end on synthetic data in `scripts/rehearsal/rehearse.sh` (`docs/REHEARSAL.md`, PR "portable build and rehearsal").
-  1. **Consistent snapshot, not per-table CSVs.** Use one `pg_dump -Fc --serializable-deferrable`: one transaction, so foreign keys and sequence values match each other. Also record a `verify.sql` fingerprint: rows and md5 per table, sequences, constraint validation, RLS, policies, grants, functions, triggers and indexes.
+  0. **Gate: confirm real export access before promising any recovery.**
+     - Lovable Cloud may not give a direct Postgres connection, a `pg_dump`-capable role or Storage export rights.
+     - Once the database is readable, check read-only which paths actually exist:
+       - (a) a direct connection string with a role that can read all 12 tables and their sequences;
+       - (b) the Lovable connector's read-only query only, which gives no `pg_dump`, so it is a weaker path: per-table export inside one `REPEATABLE READ` transaction, if the connector allows that;
+       - (c) Storage download rights for `chat-media`.
+     - Until one of these is confirmed, "backup" means only what that path can produce. Nothing here is promised.
+  1. **Consistent snapshot, not per-table CSVs.** One `pg_dump -Fc --serializable-deferrable` reads **all table rows** at one instant, so foreign keys between tables match.
+     - **Sequences are not part of that snapshot.** `pg_dump` reads each sequence's current value, and `nextval` is not transactional. So a dumped sequence value can be **higher** than the highest number in the dumped rows, which leaves gaps but no collisions. It is never guaranteed to equal it.
+     - Also record a `verify.sql` fingerprint: rows and md5 per table, sequences, constraint definitions, RLS, policies, grants, owners, functions, triggers and indexes.
   2. **Storage bytes, not just a list.** Export every `chat-media` object. Write a per-object SHA-256 manifest, and check that every `chat_messages.media_path` has an object.
   3. **Owner-controlled encryption.** The owner runs `age-keygen` on their own device and shares only the public `age1…` line. Every file is encrypted to that key, with a `SHA256SUMS` over the ciphertexts. The private key and the bundle never go into a repository, chat or cloud session, because the data includes applicants' personal details.
   4. **Restore verification before relying on it.** Restore from the encrypted files only, into a throwaway database. Check SHA256SUMS, run `pg_restore --single-transaction --exit-on-error` and check the object hashes. The fingerprint must be byte-identical. Run the post-restore checks: sequences continue, `accept_urgent_shift` works, foreign keys are enforced. A backup counts only after this passes.
@@ -40,7 +49,7 @@ Source inventoried: `Sridhar-2222/karimnagar-health-connect` `main` = `09c3b3ced
   6. **What the snapshot does and does not make atomic.** `pg_dump` sees all tables at one instant, so foreign keys between tables match. It does **not** make three other things atomic with that instant:
      - storage objects, which are exported by a separate tool at another time;
      - writes that land after the snapshot;
-     - sequence calls after the snapshot (sequences are not rolled back, so the live value can move past the dump).
+     - sequence values: they are read outside the snapshot (see point 1), so they can be ahead of the dumped rows, and the live value keeps moving after the dump.
 
      So the **final** export for a cutover needs one of:
      - (a) **write freeze**: put the app in read-only mode, wait for in-flight requests, dump, export storage, fingerprint, and only then switch;
@@ -86,7 +95,7 @@ Recommendation: **A now** to stop the outage and take the backup. Then **B** whe
 
 ## 6. Staging plan (no production changes)
 1. Owner restores (A) → read-only diagnosis and encrypted backup (§3) → restore rehearsal locally.
-2. Staging: a new isolated project (B) or local Supabase, loaded from the rehearsal bundle. Run the app from a branch against staging and test sign-in, jobs, apply, urgent shifts, chat photo and push. **Also verify in staging:**
+2. Staging: a local Supabase stack in CI first (no cost; see `docs/REHEARSAL.md` §4 in PR #11), then an isolated project (B) only if the owner approves its cost. Load it from the rehearsal bundle. Run the app from a branch against staging and test sign-in, jobs, apply, urgent shifts, chat photo and push. **Also verify in staging:**
    - **storage is really private**: the `chat-media` bucket is private; anon and authenticated cannot list or read objects without a signed URL; signed URLs expire (1 h); a path from another conversation is refused;
    - **RPC security**: `hj_claim_login` / `hj_claim_link` codes are single-use, expire, are bound to device and role, and leak no phone number to a caller without the code;
    - the `SET ROLE` permission matrix from `scripts/rehearsal/permissions.sql` passes on the staging database itself.
