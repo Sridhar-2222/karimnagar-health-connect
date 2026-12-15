@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - name: Install Postgres 16 (Ubuntu 24.04 archive) and age v1.2.1 (sha256-pinned)
+      - name: Install Postgres 16 (runner apt sources; major asserted) and age v1.2.1 (sha256-pinned)
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q postgresql-16 postgresql-client-16

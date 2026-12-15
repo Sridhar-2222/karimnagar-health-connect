@@ -33,7 +33,7 @@ socket only, with no TCP. The script prints `RESULT: PASS` or `RESULT: FAIL`.
 ### Result on this branch (2026-12-15, Postgres 16.15, local)
 
 - `RESULT: PASS`, exit 0, with every check above passing.
-- This is a local run. The CI job `rehearsal / backup-restore` runs the same script on Ubuntu 24.04 with Postgres 16 from the Ubuntu archive (major version asserted and exact version logged) and age v1.2.1 pinned by SHA-256. It uploads logs as an artifact.
+- This is a local run. The CI job `rehearsal / backup-restore` runs the same script on Ubuntu 24.04 with Postgres 16 from the apt sources preinstalled on the runner image (the first CI run got 16.16 from PGDG; the major version is asserted and the exact version logged, so it is not pinned to a patch release) and age v1.2.1 pinned by SHA-256. It uploads logs as an artifact.
 
 ### Rehearsal findings that matter for a real move
 
