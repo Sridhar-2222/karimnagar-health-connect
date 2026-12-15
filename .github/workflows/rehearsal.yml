@@ -1,0 +1,74 @@
+name: rehearsal
+
+# Synthetic-only checks. No secrets are used, and nothing reaches a real
+# database, Lovable Cloud or any deploy target.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  backup-restore:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Postgres 16 (Ubuntu 24.04 archive) and age v1.2.1 (sha256-pinned)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q postgresql-16 postgresql-client-16
+          sudo systemctl stop postgresql || true
+          curl -sSL -o /tmp/age.tgz https://github.com/FiloSottile/age/releases/download/v1.2.1/age-v1.2.1-linux-amd64.tar.gz
+          echo "7df45a6cc87d4da11cc03a539a7470c15b1041ab2b396af088fe9990f7c79d50  /tmp/age.tgz" | sha256sum -c -
+          tar -C /tmp -xzf /tmp/age.tgz
+          sudo install -m 0755 /tmp/age/age /tmp/age/age-keygen /usr/local/bin/
+      - name: Versions
+        run: |
+          /usr/lib/postgresql/16/bin/postgres --version | tee versions.txt
+          /usr/lib/postgresql/16/bin/postgres --version | grep -q ' 16\.' 
+          age --version | tee -a versions.txt
+          test "$(age --version)" = "v1.2.1"
+      - name: Rehearsal (synthetic data only)
+        run: |
+          # The postgres user cannot enter /home/runner, so run from a copy it owns.
+          rm -rf /tmp/hj-src && cp -r "$GITHUB_WORKSPACE" /tmp/hj-src && sudo chown -R postgres /tmp/hj-src
+          sudo -u postgres env PGBIN=/usr/lib/postgresql/16/bin TMPDIR=/tmp \
+            bash /tmp/hj-src/scripts/rehearsal/rehearse.sh 2>&1 | tee rehearsal.log
+          grep -q '^RESULT: PASS$' rehearsal.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rehearsal-logs
+          path: |
+            versions.txt
+            rehearsal.log
+
+  portable-build-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - name: Build with dummy env, scan output, run with no network
+        run: |
+          bash scripts/rehearsal/build-smoke.sh 2>&1 | tee build-smoke.log
+          grep -q '^RESULT: PASS$' build-smoke.log
+      - name: Pack node-server build
+        if: always()
+        run: tar -czf node-server-build.tgz .output || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: portable-build
+          path: |
+            build-smoke.log
+            /tmp/hj-smoke-build.log
+            /tmp/hj-smoke-srv.log
+            node-server-build.tgz

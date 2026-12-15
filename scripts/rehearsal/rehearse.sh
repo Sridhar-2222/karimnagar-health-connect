@@ -32,6 +32,46 @@ trap cleanup EXIT
 
 psqlq() { "$PGBIN/psql" -X -q -v ON_ERROR_STOP=1 -h "$WORK" -p "$PORT" -U rehearsal "$@"; }
 
+# Expected object counts for migrations 0000-0004 (update together with a new migration).
+EXPECT="tables=12 rls_on=12 constraints=70 policies=1 functions=2 triggers=5 sequences=3 indexes=55 job_roles=27"
+counts() {
+  psqlq -d "$1" -At -c "SELECT format('tables=%s rls_on=%s constraints=%s policies=%s functions=%s triggers=%s sequences=%s indexes=%s job_roles=%s',
+    (SELECT count(*) FROM pg_class WHERE relnamespace='public'::regnamespace AND relkind='r'),
+    (SELECT count(*) FROM pg_class WHERE relnamespace='public'::regnamespace AND relkind='r' AND relrowsecurity),
+    (SELECT count(*) FROM pg_constraint WHERE connamespace='public'::regnamespace),
+    (SELECT count(*) FROM pg_policies WHERE schemaname='public'),
+    (SELECT count(*) FROM pg_proc WHERE pronamespace='public'::regnamespace),
+    (SELECT count(*) FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid WHERE NOT t.tgisinternal AND c.relnamespace='public'::regnamespace),
+    (SELECT count(*) FROM pg_sequences WHERE schemaname='public'),
+    (SELECT count(*) FROM pg_indexes WHERE schemaname='public'),
+    (SELECT count(*) FROM public.job_roles))"
+}
+expect_counts() { local got; got="$(counts "$1")"; [ "$got" = "$EXPECT" ] || fail "$1 counts: got '$got' expected '$EXPECT'"; echo "$1 counts as expected: $got"; }
+
+# A storage path is safe only if every part starts with a letter or digit and
+# uses letters, digits, dot, dash or underscore. That rules out "..", absolute
+# paths, empty parts, backslashes and control characters.
+SAFE_PATH='^[A-Za-z0-9][A-Za-z0-9._-]*(/[A-Za-z0-9][A-Za-z0-9._-]*)*$'
+safe_path() { [[ "$1" =~ $SAFE_PATH ]]; }
+# Archive must hold only plain files and folders with safe names.
+check_tar() {
+  local line name
+  while IFS= read -r line; do
+    case "${line:0:1}" in -|d) ;; *) echo "unsafe entry type: $line"; return 1;; esac
+  done < <(tar -tvf "$1" 2>/dev/null)
+  while IFS= read -r name; do
+    name="${name#./}"; name="${name%/}"
+    [ -z "$name" ] && continue
+    safe_path "$name" || { echo "unsafe entry name: $name"; return 1; }
+  done < <(tar -tf "$1" 2>/dev/null)
+}
+# Flip every bit of one byte at a fixed offset (always a real change).
+flip_byte() {
+  local f="$1" off="$2" b
+  b=$(od -An -tu1 -j"$off" -N1 "$f" | tr -d ' ')
+  printf "\\$(printf %03o $((b ^ 255)))" | dd of="$f" bs=1 seek="$off" conv=notrunc status=none
+}
+
 step "1. throwaway Postgres $("$PGBIN/postgres" --version | awk '{print $3}') in $WORK (socket only, no TCP)"
 "$PGBIN/initdb" -D "$WORK/pg" -U rehearsal --auth=trust -E UTF8 --locale=C.UTF-8 >"$LOG" 2>&1 || { cat "$LOG"; fail initdb; }
 "$PGBIN/pg_ctl" -D "$WORK/pg" -l "$WORK/pg.log" -w \
@@ -45,19 +85,25 @@ for m in "$REPO"/drizzle/migrations/0*.sql; do
   psqlq -d source -f "$m" >/dev/null || fail "migration $(basename "$m")"
   echo "applied $(basename "$m")"; n=$((n+1))
 done
-[ "$n" -ge 5 ] || fail "expected at least 5 migrations, found $n"
+[ "$n" -eq 5 ] || fail "expected exactly 5 migrations (0000-0004), found $n; update EXPECT"
+expect_counts source
 
 step "3. synthetic fixtures + synthetic storage objects"
 psqlq -d source -f "$HERE/fixtures.sql" >/dev/null || fail fixtures
 mkdir -p "$WORK/media-src"
 psqlq -d source -At -c "SELECT media_path FROM public.chat_messages WHERE media_path IS NOT NULL ORDER BY 1" |
 while read -r p; do
+  safe_path "$p" || fail "unsafe media_path in database: $p"
   mkdir -p "$WORK/media-src/$(dirname "$p")"
   # Deterministic synthetic bytes (no real photo or voice note).
   printf 'synthetic object %s\n' "$p" | sha256sum | head -c 64 > "$WORK/media-src/$p"
 done
 (cd "$WORK/media-src" && find . -type f | sort | sed 's|^\./||' | xargs sha256sum) > "$WORK/objects.sha256"
 echo "objects: $(wc -l < "$WORK/objects.sha256")"
+for bad in "../etc/passwd" "/abs/x" "a/../b" "a//b" ".hidden" 'a\\b' "a/b/" ""; do
+  safe_path "$bad" && fail "path check accepted '$bad'"
+done
+echo "path check refuses .., absolute, empty parts, hidden, backslash"
 
 step "4. consistent snapshot (one serializable, deferrable transaction) + object archive"
 "$PGBIN/pg_dump" -h "$WORK" -p "$PORT" -U rehearsal -d source -Fc --serializable-deferrable \
@@ -78,10 +124,14 @@ done
 cat "$WORK/SHA256SUMS"
 
 step "6. tamper checks (must be refused)"
-cp "$WORK/db.dump.age" "$WORK/bad.age"
-printf '\x00' | dd of="$WORK/bad.age" bs=1 seek=200 conv=notrunc status=none
-if age -d -i "$WORK/owner.key" -o /dev/null "$WORK/bad.age" 2>/dev/null; then fail "tampered ciphertext decrypted"; fi
-echo "tampered ciphertext refused by age"
+size=$(stat -c %s "$WORK/db.dump.age")
+for off in 0 40 200 $((size / 2)) $((size - 1)); do
+  cp "$WORK/db.dump.age" "$WORK/bad.age"
+  flip_byte "$WORK/bad.age" "$off"
+  cmp -s "$WORK/db.dump.age" "$WORK/bad.age" && fail "flip at $off changed nothing"
+  if age -d -i "$WORK/owner.key" -o /dev/null "$WORK/bad.age" 2>/dev/null; then fail "byte $off flipped and still decrypted"; fi
+done
+echo "flipped byte at 0, 40, 200, middle and last: all refused by age"
 (cd "$WORK" && sed 's/db.dump.age/bad.age/' SHA256SUMS | grep bad.age | sha256sum -c --quiet 2>/dev/null) && fail "tampered file passed SHA256SUMS"
 echo "tampered ciphertext refused by SHA256SUMS"
 age-keygen -o "$WORK/wrong.key" 2>/dev/null
@@ -97,25 +147,75 @@ done
 "$PGBIN/pg_restore" -h "$WORK" -p "$PORT" -U rehearsal -d restored --no-owner --exit-on-error \
   --single-transaction "$WORK/r/db.dump" || fail pg_restore
 mkdir "$WORK/r/media"
-tar -C "$WORK/r/media" -xf "$WORK/r/objects.tar"
+check_tar "$WORK/r/objects.tar" || fail "unsafe archive"
+tar -C "$WORK/r/media" --no-same-owner --no-same-permissions -xf "$WORK/r/objects.tar"
 (cd "$WORK/r/media" && sha256sum -c --quiet "$WORK/r/objects.sha256") || fail "object hashes"
 echo "objects restored and hash-checked: $(wc -l < "$WORK/r/objects.sha256")"
+# negative control: archives with "..", an absolute name, or a symlink are refused before extraction
+mkdir -p "$WORK/evil/sub" && echo x > "$WORK/evil/sub/f" && ln -s /etc/passwd "$WORK/evil/link"
+tar -C "$WORK/evil" -cf "$WORK/evil-link.tar" link
+tar -C "$WORK/evil" -cf "$WORK/evil-dotdot.tar" --transform 's|^sub/f$|../escape|' sub/f
+tar -C "$WORK/evil" -cf "$WORK/evil-abs.tar" -P --transform 's|^sub/f$|/abs/escape|' sub/f
+for t in evil-link evil-dotdot evil-abs; do
+  check_tar "$WORK/$t.tar" >/dev/null && fail "unsafe archive $t accepted"
+done
+echo "unsafe archives (symlink, .., absolute) refused"
 
 step "8. compare fingerprints (rows, sequences, constraints, RLS, policies, grants, functions, triggers, indexes)"
 psqlq -d restored -f "$HERE/verify.sql" > "$WORK/fingerprint.restored" || fail "fingerprint restored"
 if ! diff -u "$WORK/r/fingerprint.source" "$WORK/fingerprint.restored"; then fail "fingerprint differs"; fi
 grep -q 'validated=f' "$WORK/fingerprint.restored" && fail "a constraint is not validated"
+expect_counts restored
 # every media_path in the database has an object in the archive
 psqlq -d restored -At -c "SELECT media_path FROM public.chat_messages WHERE media_path IS NOT NULL ORDER BY 1" > "$WORK/paths"
 while read -r p; do [ -f "$WORK/r/media/$p" ] || fail "missing object $p"; done < "$WORK/paths"
 echo "fingerprints identical ($(wc -l < "$WORK/fingerprint.restored") lines); every media_path has its object"
 
-step "8b. the fingerprint notices a one-character change (negative control)"
-psqlq -d postgres -c "CREATE DATABASE mutated TEMPLATE restored"
-psqlq -d mutated -c "UPDATE public.members SET name = name || 'x' WHERE member_code = 'TEST-S1'" >/dev/null
-psqlq -d mutated -f "$HERE/verify.sql" > "$WORK/fingerprint.mutated" || fail "fingerprint mutated"
-if diff -q "$WORK/r/fingerprint.source" "$WORK/fingerprint.mutated" >/dev/null; then fail "fingerprint missed a changed row"; fi
-echo "changed row detected"
+step "8b. negative controls: each weakening must change the fingerprint"
+MUTATIONS=(
+  "row|UPDATE public.members SET name = name || 'x' WHERE member_code = 'TEST-S1'"
+  "policy roles|ALTER POLICY \"Anyone can view job roles\" ON public.job_roles TO anon, authenticated, service_role"
+  "policy using|ALTER POLICY \"Anyone can view job roles\" ON public.job_roles USING (sort_order > 0)"
+  "rls off|ALTER TABLE public.members DISABLE ROW LEVEL SECURITY"
+  "table grant|GRANT SELECT ON public.members TO anon"
+  "PUBLIC grant|GRANT SELECT ON public.reports TO PUBLIC"
+  "column grant|GRANT SELECT (phone) ON public.members TO authenticated"
+  "schema grant|GRANT CREATE ON SCHEMA public TO anon"
+  "function body|CREATE OR REPLACE FUNCTION public.set_updated_at() RETURNS trigger LANGUAGE plpgsql SET search_path = public AS \$\$ BEGIN RETURN NEW; END; \$\$"
+  "function security|ALTER FUNCTION public.accept_urgent_shift(uuid, uuid) SECURITY INVOKER"
+  "function config|ALTER FUNCTION public.accept_urgent_shift(uuid, uuid) RESET search_path"
+  "function acl|GRANT EXECUTE ON FUNCTION public.accept_urgent_shift(uuid, uuid) TO anon"
+  "constraint weakened|ALTER TABLE public.shift_ratings DROP CONSTRAINT shift_ratings_rating_check, ADD CONSTRAINT shift_ratings_rating_check CHECK (rating BETWEEN 1 AND 50)"
+  "constraint not valid|ALTER TABLE public.shift_ratings DROP CONSTRAINT shift_ratings_rating_check, ADD CONSTRAINT shift_ratings_rating_check CHECK (rating BETWEEN 1 AND 5) NOT VALID"
+  "column default|ALTER TABLE public.members ALTER COLUMN is_available SET DEFAULT true"
+  "trigger disabled|ALTER TABLE public.members DISABLE TRIGGER members_set_updated_at"
+  "index changed|DROP INDEX public.reports_created_idx; CREATE INDEX reports_created_idx ON public.reports (created_at)"
+  "sequence is_called|SELECT setval('public.member_public_seq', (SELECT last_value FROM public.member_public_seq), false)"
+  "sequence value|SELECT setval('public.job_public_seq', 1)"
+)
+i=0
+for m in "${MUTATIONS[@]}"; do
+  label="${m%%|*}"; sql="${m#*|}"; i=$((i+1))
+  psqlq -d postgres -c "CREATE DATABASE mut$i TEMPLATE restored" >/dev/null
+  psqlq -d "mut$i" -c "$sql" >/dev/null || fail "mutation '$label' did not apply"
+  psqlq -d "mut$i" -f "$HERE/verify.sql" > "$WORK/fp.mut$i" || fail "fingerprint mut$i"
+  if diff -q "$WORK/r/fingerprint.source" "$WORK/fp.mut$i" >/dev/null; then fail "fingerprint missed: $label"; fi
+  echo "detected: $label"
+  [ "$label" = "table grant" ] && GRANT_DB="mut$i"
+  [ "$label" = "function acl" ] && FUNC_DB="mut$i"
+done
+
+step "8c. real permissions with SET ROLE (anon, authenticated, service_role)"
+psqlq -d restored -f "$HERE/permissions.sql" > "$WORK/perm" 2>&1 || { cat "$WORK/perm"; fail "permission check"; }
+grep -q 'RLS LEAK' "$WORK/perm" && fail "RLS leak"
+oks=$(grep -c '^ok ' "$WORK/perm")
+echo "$oks permission checks passed"
+[ "$oks" -eq 51 ] || fail "expected exactly 51 permission checks, got $oks"
+for db in "$GRANT_DB" "$FUNC_DB"; do
+  if psqlq -d "$db" -f "$HERE/permissions.sql" > "$WORK/perm.$db" 2>&1; then fail "permission check missed a widened grant in $db"; fi
+  grep -q 'PERMISSION MISMATCH: anon' "$WORK/perm.$db" || { cat "$WORK/perm.$db"; fail "permission check in $db failed for the wrong reason"; }
+done
+echo "widened table grant and widened function grant both caught by the permission check"
 
 step "9. restored database keeps working (sequences continue, function runs, FKs enforced)"
 psqlq -d restored -At <<'SQL' > "$WORK/post" || fail "post-restore checks"
