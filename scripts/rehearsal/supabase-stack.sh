@@ -29,7 +29,8 @@ for m in "$REPO"/drizzle/migrations/0*.sql; do
 done
 ls supabase/migrations
 "$SB" start -x realtime,studio,mailpit,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta
-eval "$("$SB" status -o env | sed 's/^/export SBV_/')"
+eval "$("$SB" status -o env | sed "s/^/export SBV_/")"
+"$SB" status -o env | sed "s/=.*/=…/"   # variable names only
 API="$SBV_API_URL"; ANON="$SBV_ANON_KEY"; SVC="$SBV_SERVICE_ROLE_KEY"; DBURL="$SBV_DB_URL"
 [ -n "$API" ] && [ -n "$ANON" ] && [ -n "$SVC" ] || fail "supabase status did not give keys"
 psql "$DBURL" -v ON_ERROR_STOP=1 -q -f "$HERE/fixtures.sql" >/dev/null || fail fixtures
@@ -40,7 +41,7 @@ step "2. database permissions with SET ROLE on real Supabase roles"
 psql "$DBURL" -At -c "SELECT format('default grants on members: anon=%s authenticated=%s', has_table_privilege('anon','public.members','SELECT'), has_table_privilege('authenticated','public.members','SELECT'))"
 for r in anon authenticated; do
   for t in members jobs applications push_subscriptions whatsapp_login_challenges urgent_shifts urgent_assignments shift_ratings chat_messages member_blocks reports; do
-    got=$(psql "$DBURL" -At -c "SET ROLE $r; SELECT count(*) FROM public.$t" 2>/dev/null || echo denied)
+    got=$(psql "$DBURL" -qAt -c "SET ROLE $r; SELECT count(*) FROM public.$t" 2>/dev/null || echo denied)
     check "db $r reads $t" '0|denied' "$got"
   done
 done
