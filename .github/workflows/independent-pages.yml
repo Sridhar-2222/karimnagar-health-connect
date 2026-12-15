@@ -1,0 +1,78 @@
+# Publishes the independent TEST copy of Bharose Health Jobs to GitHub Pages.
+# It publishes nothing until the owner switches GitHub Pages on (Settings > Pages > Source: GitHub Actions).
+# GitHub Pages accepts deployments from the main branch only, so it runs on pushes to main.
+# The live Lovable app is not touched by this workflow.
+name: Independent test site (GitHub Pages)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'independent/**'
+      - 'src/**'
+      - 'public/**'
+      - 'package.json'
+      - 'bun.lock'
+      - '.github/workflows/independent-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: independent-pages
+  cancel-in-progress: true
+
+jobs:
+  ready:
+    name: Is GitHub Pages switched on?
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      enabled: ${{ steps.pages.outputs.enabled }}
+    steps:
+      - id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          kind=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type 2>/dev/null || true)
+          if [ "$kind" = "workflow" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "GitHub Pages is not switched on for GitHub Actions yet, so nothing is published."
+          fi
+
+  publish:
+    name: Build and publish the test site
+    needs: ready
+    if: needs.ready.outputs.enabled == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install (exact versions from bun.lock)
+        run: bun install --frozen-lockfile
+      - name: Build the static site
+        run: |
+          bunx vite build --config independent/web/vite.config.ts
+          node independent/web/postbuild.mjs
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: independent/web/dist/client
+      - id: deploy
+        uses: actions/deploy-pages@v4
