@@ -204,7 +204,11 @@ try {
   const oneTap = "ABCDEFGHJKMNPQRSTUVWXYZ2";
   const badLink = await ok("claimWhatsAppLink", { deviceKey: seekerOneKey, link: "22222222222222222222222Z" });
   check(badLink.ok === false, "an unknown one-tap link is refused");
-  botLinkAnswers.set(oneTap, { ok: true, phone: "919876500002", name: "Seeker One", role: "seeker" });
+  // The bot also hands over the seeker's WhatsApp profile, as it does for real one-tap links.
+  botLinkAnswers.set(oneTap, {
+    ok: true, phone: "919876500002", name: "Seeker One", role: "seeker",
+    wa_profile: { code: "HJ-TEST-1", status: "verified", has_proof: true, profile: { name: "Seeker One", title: ROLE, qualification: "GNM", experience_years: 3, town: "Testpur", expected_salary: 18000 } },
+  });
   const seekerOneIn = await ok("claimWhatsAppLink", { deviceKey: seekerOneKey, link: oneTap });
   check(seekerOneIn.ok === true && seekerOneIn.member.role === "seeker", "seeker one is signed in by one tap");
   const seekerOne = await ok("registerMember", { deviceKey: seekerOneKey, role: "seeker", name: "Seeker One", place: "Testpur", titles: [ROLE], qualification: "GNM", experienceYears: 3, expectedSalary: 18000, isAvailable: true });
@@ -313,6 +317,8 @@ try {
   await ok("setWhatsAppProofOverride", { pin: ADMIN_PIN, memberId: seekerOne.id, approved: true });
   const [overridden] = await db(`/members?id=eq.${seekerOne.id}&select=wa_proof_override`);
   check(overridden?.wa_proof_override === true, "the proof override is stored");
+  const [carried] = await db(`/members?id=eq.${seekerOne.id}&select=wa_code,wa_proof_status`);
+  check(carried?.wa_code === "HJ-TEST-1" && carried?.wa_proof_status === "verified", "the WhatsApp profile came across with the one-tap sign-in");
 
   // ---- nothing was missed, nothing went outside ----------------------------------
   const missed = functionNames.filter((name) => !covered.has(name));
