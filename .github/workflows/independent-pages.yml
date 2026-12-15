@@ -1,11 +1,12 @@
 # Publishes the independent TEST copy of Bharose Health Jobs to GitHub Pages.
 # It publishes nothing until the owner switches GitHub Pages on (Settings > Pages > Source: GitHub Actions).
+# GitHub Pages accepts deployments from the main branch only, so it runs on pushes to main.
 # The live Lovable app is not touched by this workflow.
 name: Independent test site (GitHub Pages)
 
 on:
   push:
-    branches: [claude/project-thread-6wm8mg]
+    branches: [main]
     paths:
       - 'independent/**'
       - 'src/**'
