@@ -259,10 +259,17 @@ grep -q '^seq ok$' "$WORK/post" || fail "member sequence did not continue"
 grep -q '^codes unique$' "$WORK/post" || fail "urgent codes collide"
 grep -q '^accepted$' "$WORK/post" || fail "accept_urgent_shift after restore"
 
-step "10. rollback reverse delta (after cutover writes: inserts, in-place updates with no updated_at, deletes, new and removed objects)"
+step "10. rollback: one-transaction full replace as a non-superuser (service_role only), validated before COMMIT, with a recovery journal"
+TABLES="job_roles members jobs applications push_subscriptions whatsapp_login_challenges urgent_shifts urgent_assignments shift_ratings chat_messages member_blocks reports"
+psqlq -d postgres >/dev/null <<'SQL' || fail "runner role"
+CREATE ROLE rollback_runner LOGIN NOINHERIT;   -- not a superuser; it can only SET ROLE service_role
+GRANT service_role TO rollback_runner;
+SQL
+psqlr() { "$PGBIN/psql" -X -q -v ON_ERROR_STOP=1 -h "$WORK" -p "$PORT" -U rollback_runner "$@"; }
 psqlq -d postgres -c "CREATE DATABASE cut_old TEMPLATE restored" -c "CREATE DATABASE cut_new TEMPLATE restored" >/dev/null
 cp -r "$WORK/r/media" "$WORK/media-old"; cp -r "$WORK/r/media" "$WORK/media-new"
-# Synthetic writes on the "new" backend after cutover.
+psqlq -d cut_old -f "$HERE/verify.sql" > "$WORK/fp.cut_old.before" || fail "fingerprint cut_old"
+# Synthetic writes on the "new" backend after cutover, including a unique-key swap and reuse of a freed unique value.
 psqlq -d cut_new >/dev/null <<'SQL' || fail "cutover writes"
 INSERT INTO public.members (id, role, member_code, name, phone, device_key_hash, place, phone_verified_at)
 VALUES ('00000000-0000-4000-8000-000000000014','seeker','TEST-S4','Test Seeker Four','+910000000014','synthetic-dk-s4','Test Town',now());
@@ -272,53 +279,181 @@ VALUES ('00000000-0000-4000-8000-000000000404','00000000-0000-4000-8000-00000000
 INSERT INTO public.jobs (employer_id, role_id, salary_min, salary_max, shift, place)
 VALUES ('00000000-0000-4000-8000-000000000002','lab_technician',10000,12000,'day','Test Town');
 UPDATE public.members SET name = 'Test Seeker One (renamed)' WHERE member_code = 'TEST-S1';
-UPDATE public.push_subscriptions SET enabled = false;                       -- table has no updated_at
-UPDATE public.whatsapp_login_challenges SET consumed_at = now();             -- table has no updated_at
+UPDATE public.push_subscriptions SET enabled = false;                       -- no updated_at column
+UPDATE public.whatsapp_login_challenges SET consumed_at = now();             -- no updated_at column
 DELETE FROM public.member_blocks;                                            -- unblock = delete
-DELETE FROM public.chat_messages WHERE id = '00000000-0000-4000-8000-000000000402';  -- photo message removed
+DELETE FROM public.chat_messages WHERE id = '00000000-0000-4000-8000-000000000402';
+-- unique-key swap between two members
+UPDATE public.members SET member_code = 'TMP-SWAP' WHERE member_code = 'TEST-S1';
+UPDATE public.members SET member_code = 'TEST-S1' WHERE member_code = 'TEST-S2';
+UPDATE public.members SET member_code = 'TEST-S2' WHERE member_code = 'TMP-SWAP';
+-- delete a member and reuse its unique values in a new row with a new id
+DELETE FROM public.members WHERE member_code = 'TEST-S3';
+INSERT INTO public.members (id, role, member_code, name, phone, device_key_hash, place)
+VALUES ('00000000-0000-4000-8000-000000000015','seeker','TEST-S3','Test Seeker Three again','+910000000013','synthetic-dk-s3','Test Village');
 SQL
 mkdir -p "$WORK/media-new/synthetic/a3"
 printf 'synthetic object synthetic/a3/photo-2.bin\n' | sha256sum | head -c 64 > "$WORK/media-new/synthetic/a3/photo-2.bin"
 rm "$WORK/media-new/synthetic/a1/photo-1.bin"
 psqlq -d cut_new -f "$HERE/verify.sql" > "$WORK/fp.cut_new" || fail "fingerprint cut_new"
 manifest() { (cd "$1" && find . -type f | sort | sed 's|^\./||' | xargs -r sha256sum); }
-# Copy the new tables into the old database, then compute and apply the delta.
-load_incoming() {
-  psqlq -d "$1" -c "CREATE SCHEMA incoming" >/dev/null
-  for t in job_roles members jobs applications push_subscriptions whatsapp_login_challenges urgent_shifts urgent_assignments shift_ratings chat_messages member_blocks reports; do
-    psqlq -d "$1" -c "CREATE TABLE incoming.$t (LIKE public.$t)" >/dev/null
-    psqlq -d cut_new -c "\copy (SELECT * FROM public.$t) TO STDOUT" | psqlq -d "$1" -c "\copy incoming.$t FROM STDIN" || fail "copy $t"
-  done
-}
-psqlq -d postgres -c "CREATE DATABASE cut_ts TEMPLATE cut_old" >/dev/null
-load_incoming cut_old
-PGOPTIONS='-c rehearsal.mode=full' psqlq -d cut_old -f "$HERE/delta.sql" > "$WORK/delta.out" || { cat "$WORK/delta.out"; fail "apply delta"; }
+
+# Change report on a disposable copy (shows what a timestamp filter would miss).
+psqlq -d postgres -c "CREATE DATABASE cut_report TEMPLATE cut_old" >/dev/null
+psqlq -d cut_report -c "CREATE SCHEMA incoming" >/dev/null
+for t in $TABLES; do
+  psqlq -d cut_report -c "CREATE TABLE incoming.$t (LIKE public.$t)" >/dev/null
+  psqlq -d cut_new -c "\copy (SELECT * FROM public.$t) TO STDOUT" | psqlq -d cut_report -c "\copy incoming.$t FROM STDIN" || fail "copy $t"
+done
+psqlq -d cut_report -f "$HERE/delta.sql" > "$WORK/delta.out" || fail "delta report"
 cat "$WORK/delta.out"
-# sequences: copy the new values (nextval is not transactional, so they are part of the delta)
-psqlq -d cut_new -At -c "SELECT format('SELECT setval(%L, %s, %s);', 'public.' || sequencename,
-  (xpath('/row/v/text()', query_to_xml(format('SELECT last_value AS v FROM public.%I', sequencename), false, true, '')))[1]::text,
-  (xpath('/row/c/text()', query_to_xml(format('SELECT is_called AS c FROM public.%I', sequencename), false, true, '')))[1]::text)
-  FROM pg_sequences WHERE schemaname = 'public'" | psqlq -d cut_old >/dev/null || fail "sequence delta"
-# objects: add the new ones, remove the deleted ones, by manifest
-comm -13 <(manifest "$WORK/media-old" | awk '{print $2}') <(manifest "$WORK/media-new" | awk '{print $2}') | while read -r p; do
-  safe_path "$p" || fail "unsafe path $p"; mkdir -p "$WORK/media-old/$(dirname "$p")"; cp "$WORK/media-new/$p" "$WORK/media-old/$p"; echo "object added: $p"; done
-comm -23 <(manifest "$WORK/media-old" | awk '{print $2}') <(manifest "$WORK/media-new" | awk '{print $2}') | while read -r p; do
-  safe_path "$p" || fail "unsafe path $p"; rm "$WORK/media-old/$p"; echo "object removed: $p"; done
-psqlq -d cut_old -f "$HERE/verify.sql" > "$WORK/fp.cut_old" || fail "fingerprint cut_old"
-diff -u "$WORK/fp.cut_new" "$WORK/fp.cut_old" || fail "old database differs from new after the reverse delta"
-[ "$(manifest "$WORK/media-old")" = "$(manifest "$WORK/media-new")" ] || fail "objects differ after the reverse delta"
-for need in "delta members inserts=1 updates=1 deletes=0" "delta push_subscriptions inserts=0 updates=1 deletes=0" \
+for need in "delta members inserts=2 updates=2 deletes=1" "delta push_subscriptions inserts=0 updates=1 deletes=0" \
             "delta whatsapp_login_challenges inserts=0 updates=1 deletes=0" "delta member_blocks inserts=0 updates=0 deletes=1" \
             "delta chat_messages inserts=1 updates=0 deletes=1"; do
   grep -qxF "$need" "$WORK/delta.out" || fail "expected '$need'"
 done
-echo "old == new after the reverse delta (fingerprint and objects); updates without updated_at and deletes included"
-# negative control: an inserts-only delta (what a timestamp filter would give) must NOT match
-load_incoming cut_ts
-PGOPTIONS='-c rehearsal.mode=inserts-only' psqlq -d cut_ts -f "$HERE/delta.sql" >/dev/null || fail "apply inserts-only delta"
-psqlq -d cut_ts -f "$HERE/verify.sql" > "$WORK/fp.cut_ts" || fail "fingerprint cut_ts"
-diff -q "$WORK/fp.cut_new" "$WORK/fp.cut_ts" >/dev/null && fail "inserts-only delta matched (control is broken)"
-echo "negative control: an inserts-only delta leaves the old database different, as expected"
+
+# --- export the rollback input from "new" (files + expected counts/md5 + sequences + objects), then seal it
+RB="$WORK/rb"; mkdir -p "$RB/objects"
+rb_export() {
+  for t in $TABLES; do psqlq -d cut_new -c "\copy (SELECT * FROM public.$t ORDER BY id) TO '$RB/$t.copy'" || fail "export $t"; done
+  psqlq -d cut_new -At -F $'\t' -c "SELECT t,
+      (xpath('/row/c/text()', query_to_xml(format('SELECT count(*) AS c FROM public.%I', t), false, true, '')))[1]::text,
+      (xpath('/row/m/text()', query_to_xml(format('SELECT md5(coalesce(string_agg(x::text, E''\n'' ORDER BY x.id), '''')) AS m FROM public.%I x', t), false, true, '')))[1]::text
+    FROM unnest(string_to_array('$TABLES', ' ')) t" > "$RB/expected.tsv"
+  psqlq -d cut_new -At -F $'\t' -c "SELECT sequencename,
+      (xpath('/row/v/text()', query_to_xml(format('SELECT last_value AS v FROM public.%I', sequencename), false, true, '')))[1]::text,
+      (xpath('/row/c/text()', query_to_xml(format('SELECT is_called AS c FROM public.%I', sequencename), false, true, '')))[1]::text
+    FROM pg_sequences WHERE schemaname = 'public' ORDER BY 1" > "$RB/sequences.tsv"
+  cp -r "$WORK/media-new/." "$RB/objects/"
+  manifest "$RB/objects" > "$RB/objects.sha256"
+  (cd "$RB" && find . -type f ! -name SHA256SUMS | sort | xargs sha256sum > SHA256SUMS)
+}
+rb_export
+
+# --- apply: journal phases start -> db-committed -> sequences-done -> objects-swapped -> verified
+rb_apply() {  # $1 target db, $2 target media dir, $3 optional "sleep seconds" injected after the reload (test only)
+  local db="$1" media="$2" J="$WORK/journal.$1"
+  touch "$J"; grep -qx start "$J" || echo start >> "$J"
+  (cd "$RB" && sha256sum -c --quiet SHA256SUMS) || fail "rollback input does not match SHA256SUMS"
+  if ! grep -qx db-committed "$J"; then
+    {
+      echo '\set ON_ERROR_STOP on'
+      echo 'SET client_min_messages = warning;'
+      echo 'BEGIN;'
+      echo 'SET LOCAL ROLE service_role;'
+      echo "SET LOCAL lock_timeout = '10s';"
+      echo "TRUNCATE TABLE $(echo $TABLES | sed 's/[a-z_][a-z_]*/public.&/g; s/ /, /g');"
+      for t in $TABLES; do echo "\\copy public.$t FROM '$RB/$t.copy'"; done
+      [ -n "${3:-}" ] && echo "SELECT pg_sleep($3);"
+      echo 'CREATE TEMP TABLE rb_expected (t text, n bigint, m text);'
+      echo "\\copy rb_expected FROM '$RB/expected.tsv'"
+      cat <<'VALIDATE'
+DO $$
+DECLARE r record; n bigint; m text; bad text := '';
+BEGIN
+  IF (SELECT count(*) FROM rb_expected) <> 12 THEN RAISE EXCEPTION 'expected file must list 12 tables'; END IF;
+  FOR r IN SELECT * FROM rb_expected ORDER BY t LOOP
+    EXECUTE format('SELECT count(*), md5(coalesce(string_agg(x::text, E''\n'' ORDER BY x.id), '''')) FROM public.%I x', r.t) INTO n, m;
+    IF n <> r.n OR m <> r.m THEN bad := bad || format(' %s(rows %s/%s)', r.t, n, r.n); END IF;
+  END LOOP;
+  IF bad <> '' THEN RAISE EXCEPTION 'PRE-COMMIT VALIDATION FAILED:%', bad; END IF;
+END $$;
+VALIDATE
+      echo 'COMMIT;'
+    } > "$WORK/replace.$db.sql"
+    psqlr -d "$db" -f "$WORK/replace.$db.sql" > "$WORK/replace.$db.out" 2>&1 || return 1
+    echo db-committed >> "$J"
+  fi
+  if ! grep -qx sequences-done "$J"; then
+    # service_role has USAGE/SELECT but not UPDATE on the sequences, so setval is not allowed: advance with nextval.
+    while IFS=$'\t' read -r seq val called; do
+      [ "$called" = true ] || [ "$called" = t ] || continue
+      psqlr -d "$db" -At -c "SET ROLE service_role; DO \$\$ DECLARE cur bigint; BEGIN
+          SELECT last_value INTO cur FROM public.$seq;
+          IF cur > $val THEN RAISE EXCEPTION 'sequence $seq is ahead (% > $val); cannot move back', cur; END IF;
+          WHILE (SELECT last_value FROM public.$seq) < $val OR NOT (SELECT is_called FROM public.$seq) LOOP PERFORM nextval('public.$seq'); END LOOP;
+        END \$\$" >/dev/null < /dev/null || return 1
+    done < "$RB/sequences.tsv"
+    echo sequences-done >> "$J"
+  fi
+  if ! grep -qx objects-swapped "$J"; then
+    rm -rf "$media.staging"; cp -r "$RB/objects" "$media.staging"
+    [ "$(manifest "$media.staging")" = "$(cat "$RB/objects.sha256")" ] || return 1
+    rm -rf "$media.prev"; [ -d "$media" ] && mv "$media" "$media.prev"
+    mv "$media.staging" "$media"        # atomic rename
+    echo objects-swapped >> "$J"
+  fi
+  psqlq -d "$db" -f "$HERE/verify.sql" > "$WORK/fp.$db.after" || return 1
+  diff -q "$WORK/fp.cut_new" "$WORK/fp.$db.after" >/dev/null || return 1
+  [ "$(manifest "$media")" = "$(cat "$RB/objects.sha256")" ] || return 1
+  psqlq -d "$db" -f "$HERE/orphans.sql" >/dev/null || return 1
+  echo verified >> "$J"
+}
+psqlr -d cut_old -At -c "SELECT rolsuper FROM pg_roles WHERE rolname = current_user" | grep -qx f || fail "runner must not be superuser"
+if psqlr -d cut_old -c "SET session_replication_role = replica" >/dev/null 2>&1; then fail "runner could use replica mode"; fi
+echo "runner is not a superuser and cannot use replica mode"
+
+# (a) interrupted run: terminate the backend mid-transaction; the target must be unchanged; a re-run completes
+psqlq -d postgres -c "CREATE DATABASE cut_int TEMPLATE cut_old" >/dev/null
+cp -r "$WORK/media-old" "$WORK/media-int"
+( rb_apply cut_int "$WORK/media-int" 60 ) > /dev/null 2>&1 &
+BG=$!
+for i in $(seq 1 60); do
+  psqlq -d postgres -At -c "SELECT 1 FROM pg_stat_activity WHERE datname='cut_int' AND query LIKE 'SELECT pg_sleep%'" | grep -q 1 && break; sleep 0.5
+done
+psqlq -d postgres -At -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname='cut_int' AND query LIKE 'SELECT pg_sleep%'" | grep -qx t || fail "could not interrupt"
+wait $BG 2>/dev/null || true
+grep -qx db-committed "$WORK/journal.cut_int" && fail "interrupted run recorded a commit"
+psqlq -d cut_int -f "$HERE/verify.sql" > "$WORK/fp.cut_int.mid" || fail "fingerprint cut_int"
+diff -q "$WORK/fp.cut_old.before" "$WORK/fp.cut_int.mid" >/dev/null || fail "interrupted run changed the target"
+echo "interrupted mid-transaction: target unchanged, journal = $(tr '\n' ' ' < "$WORK/journal.cut_int")"
+rb_apply cut_int "$WORK/media-int" || { cat "$WORK"/replace.cut_int.out; cat "$WORK/journal.cut_int"; diff "$WORK/fp.cut_new" "$WORK/fp.cut_int.after" | head -20; fail "re-run after interruption"; }
+echo "re-run after interruption completed: journal = $(tr '\n' ' ' < "$WORK/journal.cut_int")"
+
+# (b) bad input that passes SHA256SUMS (as if exported wrongly) must be refused before COMMIT
+psqlq -d postgres -c "CREATE DATABASE cut_bad TEMPLATE cut_old" >/dev/null
+cp -r "$RB" "$WORK/rb.good"
+sed -i '0,/Test Seeker Four/s//Test Seeker FOUR/' "$RB/members.copy"
+(cd "$RB" && find . -type f ! -name SHA256SUMS | sort | xargs sha256sum > SHA256SUMS)
+cp -r "$WORK/media-old" "$WORK/media-bad"
+if rb_apply cut_bad "$WORK/media-bad" >/dev/null 2>&1; then fail "bad input was applied"; fi
+grep -q 'PRE-COMMIT VALIDATION FAILED: members' "$WORK/replace.cut_bad.out" || { cat "$WORK/replace.cut_bad.out"; fail "refused for the wrong reason"; }
+psqlq -d cut_bad -f "$HERE/verify.sql" > "$WORK/fp.cut_bad" || fail "fingerprint cut_bad"
+diff -q "$WORK/fp.cut_old.before" "$WORK/fp.cut_bad" >/dev/null || fail "refused input still changed the target"
+rm -rf "$RB"; mv "$WORK/rb.good" "$RB"
+echo "wrong input refused by pre-commit validation; target unchanged"
+
+# (c) the real rollback
+rb_apply cut_old "$WORK/media-old" || { cat "$WORK"/replace.cut_old.out; fail "rollback"; }
+echo "rollback done: old == new (fingerprint, objects), no orphans; journal = $(tr '\n' ' ' < "$WORK/journal.cut_old")"
+
+step "10b. orphan checker self-test (composite keys, column order, MATCH SIMPLE / FULL, partial nulls)"
+psqlq -d postgres -c "CREATE DATABASE orph" >/dev/null
+psqlq -d orph -f "$HERE/orphans-selftest.sql" >/dev/null || fail "orphan fixtures"
+psqlq -d orph -f "$HERE/orphans.sql" >/dev/null || fail "clean fixtures reported as orphans"
+echo "clean composite fixtures (incl. partial nulls under MATCH SIMPLE): no false positive"
+ORPH=(
+  "c_simple_fk|INSERT INTO public.c_simple VALUES (10, 2, 1)"
+  "c_full_fk|INSERT INTO public.c_full VALUES (10, NULL, 4)"
+  "c_full_fk|INSERT INTO public.c_full VALUES (11, 9, 9)"
+)
+i=0
+for o in "${ORPH[@]}"; do
+  i=$((i+1)); want="${o%%|*}"; sql="${o#*|}"
+  psqlq -d postgres -c "CREATE DATABASE orph$i TEMPLATE orph" >/dev/null
+  psqlq -d "orph$i" -c "SET session_replication_role = replica; $sql" >/dev/null || fail "plant orphan $i"
+  if psqlq -d "orph$i" -f "$HERE/orphans.sql" > "$WORK/orph$i.out" 2>&1; then fail "orphan $i not found: $sql"; fi
+  grep -q "ORPHANS FOUND: 1; $want" "$WORK/orph$i.out" || { cat "$WORK/orph$i.out"; fail "orphan $i reported wrongly"; }
+  echo "found: $want ($sql)"
+done
+psqlq -d postgres -c "CREATE DATABASE orphreal TEMPLATE restored" >/dev/null
+psqlq -d orphreal -c "SET session_replication_role = replica; INSERT INTO public.jobs (employer_id, role_id, salary_min, salary_max, shift, place) VALUES ('00000000-0000-4000-8000-0000000000ff','pharmacist',1,2,'day','x')" >/dev/null
+if psqlq -d orphreal -f "$HERE/orphans.sql" > "$WORK/orphreal.out" 2>&1; then fail "real-schema orphan not found"; fi
+grep -q "jobs_employer_id_fkey" "$WORK/orphreal.out" || fail "real-schema orphan reported wrongly"
+echo "found: jobs_employer_id_fkey on the real schema"
+psqlq -d restored -f "$HERE/orphans.sql" >/dev/null || fail "restored has orphans"
+echo "restored database: no orphans"
 
 step "11. API authorization through PostgREST (the REST layer Supabase serves at /rest/v1), on the restored database"
 # Stand-in for Supabase's API gateway: PostgREST with an authenticator role that may switch only
