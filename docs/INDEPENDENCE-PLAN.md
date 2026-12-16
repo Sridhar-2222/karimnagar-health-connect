@@ -237,6 +237,22 @@ Owner-only steps that this session cannot do (the tools refuse repository and da
 
 How to remove the test copy completely: delete function `hj-api`, empty and delete bucket `hj-chat-media`, `DROP SCHEMA hj CASCADE`. Nothing else in the bot project refers to them.
 
+### State on 16 Dec 2026
+
+- Repository is public and GitHub Pages publishes from `main` (workflow `independent-pages.yml`). Pull request 12 added the independent files to `main` (merge `6842485`). The test site is at the repository's GitHub Pages address.
+- Function `hj-api` is deployed in the bot project (version 1, loads the tested file by commit `b03d335`).
+- Schema `hj` is exposed to the Data API. The owner approved this on 16 Dec and it was done by SQL, not on the dashboard page, so the dashboard's "Exposed schemas" box does not show it:
+
+  ```sql
+  alter role authenticator set pgrst.db_schemas = 'public, graphql_public, hj';
+  notify pgrst, 'reload config';
+  ```
+
+  This role setting takes the place of the dashboard list. If a schema is ever added on the dashboard, add it to this list too. To undo: `alter role authenticator reset pgrst.db_schemas; notify pgrst, 'reload config';`. Checked before the change: no API role can use any other custom schema (`ride` gives no usage to `service_role`, `anon` or `authenticated`), and the last 24 hours of API calls were all to `public`.
+- Checked after the change: the test site's job list read a test job from `hj` (row removed again), the join screen made a WhatsApp login code, and the bot's own API calls still answered 200.
+- Still open: owner's phone test of WhatsApp sign-in on the test site, `ADMIN_PIN`, the copy of the real data (26 or 27 Dec), the bot's links and the Android address, a host that works with a private repository.
+- Supervisor review: on 16 Dec the owner removed the wait for supervisor approval for this work. The owner's own yes is the only approval before go-live.
+
 ### Related work by another session
 
 Two open pull requests in this repository, written on 14 Dec for supervisor review 7713799276, cover the data side: #10 (`docs/RECOVERY-PLAN.md`) and #11 (backup and restore rehearsal on synthetic data, and a build for a plain Node server). They are not merged and this branch does not change them.

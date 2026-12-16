@@ -11,6 +11,7 @@ import { MAIN_ROLES, MARKETING_ROLES, SERVICE_ROLES, getRoleLabel, type Employer
 import { t, tr } from "@/lib/i18n";
 import { registerMember } from "@/lib/bharosearch.functions";
 import { checkWhatsAppLogin, createWhatsAppLogin } from "@/lib/whatsapp-login.functions";
+import { clearPendingLogin, readPendingLogin, savePendingLogin } from "@/lib/pending-login";
 import { ChevronDown } from "lucide-react";
 import { isProfileComplete } from "@/lib/domain";
 import { loginLink } from "@/lib/bot-contact";
@@ -81,10 +82,18 @@ function JoinPage() {
 
   const startLogin = React.useCallback(async () => {
     if (!deviceKey || demoMode) return;
+    // After a reload (common when coming back from WhatsApp) keep the code already shown.
+    const pending = readPendingLogin(role);
+    if (pending) {
+      setChallenge(pending);
+      setWaitingForWhatsApp(true);
+      return;
+    }
     setCreatingLogin(true);
     setWaitingForWhatsApp(false);
     try {
       const created = await createLoginFn({ data: { deviceKey, role } });
+      savePendingLogin(role, created);
       setChallenge(created);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not start WhatsApp login.");
@@ -105,6 +114,7 @@ function JoinPage() {
     const poll = async () => {
       if (stopped || checking || document.visibilityState !== "visible") return;
       if (new Date(challenge.expiresAt).getTime() <= Date.now()) {
+        clearPendingLogin();
         setChallenge(null);
         setWaitingForWhatsApp(false);
         toast.info(tr(lang, "కోడ్ గడువు ముగిసింది. కొత్త కోడ్ తీసుకోండి.", "Code expired. Get a new code."));
@@ -116,6 +126,7 @@ function JoinPage() {
         if (stopped) return;
         if (result.ok) {
           stopped = true;
+          clearPendingLogin();
           setRealMember(result.member);
           setChallenge(null);
           setWaitingForWhatsApp(false);
@@ -127,6 +138,7 @@ function JoinPage() {
           setWaitingForWhatsApp(true);
         } else {
           stopped = true;
+          clearPendingLogin();
           setChallenge(null);
           setWaitingForWhatsApp(false);
           toast.error(tr(lang, "ఈ కోడ్ పనిచేయలేదు. కొత్త కోడ్ తీసుకోండి.", "This code did not work. Get a new code."));
