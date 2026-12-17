@@ -74,5 +74,8 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: independent/web/dist/client
+      # GitHub can take a few seconds to list a new artifact; deploy-pages failed with "No artifacts named github-pages" on 17 Dec 2026.
+      - name: Wait for the artifact to be listed
+        run: sleep 30
       - id: deploy
         uses: actions/deploy-pages@v4
