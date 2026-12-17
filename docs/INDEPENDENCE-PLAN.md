@@ -260,3 +260,34 @@ Two open pull requests in this repository, written on 14 Dec for supervisor revi
 - They fit together with this plan: this branch gives hosting and a backend with no Lovable part and no new bill; #11 gives the tested method for the copy of the real data on 26 or 27 Dec (one consistent dump, file hashes, owner-held encryption key, fingerprint before and after). The copy should follow #11, loading into schema `hj` instead of `public`.
 - One difference to decide before go-live. #10 says the bot's project should not be the default home, because Health Jobs would share the bot's server key and its limits, and prefers an own Supabase project (a paid third project on the present free plan). This branch limits that risk in code (`hj-api` can only use schema `hj` and `hj-` buckets, checked on every change) but does not remove it. The test copy stays in the bot's project, as the owner approved; where the live copy lives is the owner's call at go-live.
 - #10 also notes that leaving the lovable.app address signs every member out once (they sign in again through WhatsApp) and that push notifications must be allowed again. Both apply to this plan too.
+
+## 12. Plan to the end (17 Dec 2026)
+
+How the work runs from here: the owner approved one end-to-end build of Health Jobs on 17 Dec. Steps are done one after another without a check-in between them. Work stops for the owner's yes only before (1) a database change, (2) anything that costs money, (3) going live.
+
+Design rule from the owner, 17 Dec: **the WhatsApp chatbot is the main way to sign in.** A person starts in the chatbot, taps one button, and the app opens already signed in. The "JOBS LOGIN" code on the Join screen stays only as the second way in.
+
+What this rule needs:
+
+- App side: already built. A chatbot button carries `?wl=<secret>`; `claimWhatsAppLink` checks it with the bot function `hj_claim_link` (works once, 15 minutes). Covered by the tests on every change.
+- Bot side: the database functions exist (`hj_login_link` makes the secret, `hj_claim_link` checks it). The bot's switch `HJ_ONE_TAP` is off, and the bot's button must open the new address. This is a change in the bot's own repository, which this work cannot open. It is also part of go-live, because it moves real users.
+
+What the 16 Dec phone test showed: the owner's "JOBS LOGIN" message reached the bot twice and matched the code both times. The Join page was not on screen afterwards, so it never asked the bot, and no account was made. A page can only check while it is open. This is the reason the chatbot button is the better main way in. Two fixes went into the Join screen for the second way in: the code is kept across a reload (pull request 13), and the chosen role is kept in the address.
+
+Steps left, in order:
+
+| # | Step | Needs the owner's yes? | State |
+|---|---|---|---|
+| 1 | Join screen keeps role and code after a reload | No (test site only) | Done 17 Dec |
+| 2 | Real-phone test of the second way in ("JOBS LOGIN" code) on the test site | Owner's phone | Open |
+| 3 | Chatbot button opens the test site signed in (bot change: switch on one-tap, new address) | Bot repository work; test first, live only with step 9 | Open, not reachable from this work |
+| 4 | Walk every screen on the test site with a signed-in test member: join, post a job, search, apply, urgent shift and chat, my card, admin | Test rows in schema `hj` are a database change: yes needed once | Open |
+| 5 | Owner types the admin PIN into the function's secrets (`ADMIN_PIN`) | Owner's own step | Open |
+| 6 | Copy the real data from the Lovable database into schema `hj` (method of `docs/REHEARSAL.md`: one dump, file hashes, counts before and after) | Yes (database change). Possible from 26 Dec, when Lovable can be read again | Open |
+| 7 | Nightly backup of schema `hj` and the files bucket | Yes (database access; storage place must be free) | Open |
+| 8 | Final address for the app: a free host that also works with a private repository, or the owner's own domain | Yes if it costs anything | Open |
+| 9 | Go live: bot buttons and links, Android app address and the published site all point to the new address; members sign in once more through the chatbot | Yes (go-live) | Open |
+| 10 | Signed Android build on the new address | Owner's signing key; store account is the owner's | Open (key work is in pull request 14) |
+| 11 | Keep the Lovable copy untouched for 30 days as the way back, then decide | Yes before anything is removed | Open |
+
+Way back at every step: the Lovable app and its database are not changed by any step before 9. After go-live, pointing the bot's links back to the old address is the way back (section 7).
