@@ -272,7 +272,7 @@ What this rule needs:
 - App side: already built. A chatbot button carries `?wl=<secret>`; `claimWhatsAppLink` checks it with the bot function `hj_claim_link` (works once, 15 minutes). Covered by the tests on every change.
 - Bot side: the database functions exist (`hj_login_link` makes the secret, `hj_claim_link` checks it). The bot's switch `HJ_ONE_TAP` is off, and the bot's button must open the new address. This is a change in the bot's own repository, which this work cannot open. It is also part of go-live, because it moves real users.
 
-What the 16 Dec phone test showed: the owner's "JOBS LOGIN" message reached the bot twice and matched the code both times. The Join page was not on screen afterwards, so it never asked the bot, and no account was made. A page can only check while it is open. This is the reason the chatbot button is the better main way in. Two fixes went into the Join screen for the second way in: the code is kept across a reload (pull request 13), and the chosen role is kept in the address.
+What the 16 Dec phone test showed: the owner's "JOBS LOGIN" message reached the bot twice and matched a code both times, but no account was made. The first time, the Join page had loaded again and made a new code (fixed in pull request 13). The second time, after that fix, the page made no more calls once WhatsApp opened, so it never asked the bot. A page can only check while it is open on the screen. This is the reason the chatbot button is the better main way in. Two fixes went into the Join screen for the second way in: the code is kept across a reload (pull request 13), and the chosen role is kept in the address.
 
 Steps left, in order:
 
