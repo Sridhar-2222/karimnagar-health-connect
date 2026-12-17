@@ -6,6 +6,7 @@ import {
   buildUrgentCode,
   canRateUrgentShift,
   canRevealContact,
+  chatWorkStatus,
   isChatReadOnly,
   isProfileComplete,
   indiaDateKey,
@@ -106,6 +107,13 @@ describe("Bharose Health Jobs domain rules", () => {
     expect(isChatReadOnly("filled", false)).toBe(true);
     expect(isChatReadOnly("closed", false)).toBe(true);
     expect(isChatReadOnly("open", true)).toBe(true);
+  });
+
+  it("keeps an urgent shift chat open once the shift is filled by acceptance", () => {
+    expect(isChatReadOnly(chatWorkStatus("urgent", "filled"), false)).toBe(false);
+    expect(isChatReadOnly(chatWorkStatus("urgent", "closed"), false)).toBe(true);
+    expect(isChatReadOnly(chatWorkStatus("urgent", "filled"), true)).toBe(true);
+    expect(isChatReadOnly(chatWorkStatus("application", "filled"), false)).toBe(true);
   });
 
   it("shows DEMO toggle only on preview/local hosts and never in production", () => {

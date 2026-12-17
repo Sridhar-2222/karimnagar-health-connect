@@ -261,33 +261,67 @@ Two open pull requests in this repository, written on 14 Dec for supervisor revi
 - One difference to decide before go-live. #10 says the bot's project should not be the default home, because Health Jobs would share the bot's server key and its limits, and prefers an own Supabase project (a paid third project on the present free plan). This branch limits that risk in code (`hj-api` can only use schema `hj` and `hj-` buckets, checked on every change) but does not remove it. The test copy stays in the bot's project, as the owner approved; where the live copy lives is the owner's call at go-live.
 - #10 also notes that leaving the lovable.app address signs every member out once (they sign in again through WhatsApp) and that push notifications must be allowed again. Both apply to this plan too.
 
-## 12. Plan to the end (17 Dec 2026)
+## 12. Plan to the end (17 Dec 2026, reworked the same evening around the chatbot)
 
 How the work runs from here: the owner approved one end-to-end build of Health Jobs on 17 Dec. Steps are done one after another without a check-in between them. Work stops for the owner's yes only before (1) a database change, (2) anything that costs money, (3) going live.
 
-Design rule from the owner, 17 Dec: **the WhatsApp chatbot is the main way to sign in.** A person starts in the chatbot, taps one button, and the app opens already signed in. The "JOBS LOGIN" code on the Join screen stays only as the second way in.
+### 12.1 The owner's rule: people come in through the WhatsApp chatbot
 
-What this rule needs:
+Owner, 17 Dec: a new person will not open an app page. They say hi to the WhatsApp bot, or pick a job there, and enter the app from the bot. That is the only way in that has worked.
 
-- App side: already built. A chatbot button carries `?wl=<secret>`; `claimWhatsAppLink` checks it with the bot function `hj_claim_link` (works once, 15 minutes). Covered by the tests on every change.
-- Bot side: the database functions exist (`hj_login_link` makes the secret, `hj_claim_link` checks it). The bot's switch `HJ_ONE_TAP` is off, and the bot's button must open the new address. This is a change in the bot's own repository, which this work cannot open. It is also part of go-live, because it moves real users.
+So the plan is now:
 
-What the 16 Dec phone test showed: the owner's "JOBS LOGIN" message reached the bot twice and matched a code both times, but no account was made. The first time, the Join page had loaded again and made a new code (fixed in pull request 13). The second time, after that fix, the page made no more calls once WhatsApp opened, so it never asked the bot. A page can only check while it is open on the screen. This is the reason the chatbot button is the better main way in. Two fixes went into the Join screen for the second way in: the code is kept across a reload (pull request 13), and the chosen role is kept in the address.
+1. A person says hi (or picks jobs) in the chatbot.
+2. The chatbot sends one button, "Bharose Health Jobs".
+3. The button opens the app already signed in with that person's WhatsApp number. No code, no going back and forth.
 
-Steps left, in order:
+The "JOBS LOGIN" code screen (start on the app page, send a code to the bot, come back) is not the way in any more. It failed on the owner's phone on 16 and 17 Dec: the message reached the bot, the bot said "login done", but the page was not open on the screen afterwards, so nobody was signed in. It is removed once the chatbot button works on a real phone (step 4 below), so that there is one way in and not two.
+
+### 12.2 Where each side stands (checked 17 Dec)
+
+App side: ready.
+
+- A link from the bot carries `?wl=<24-character secret>`. Any screen takes it (`src/lib/app-context.tsx`), removes it from the address at once and trades it once for a sign-in (`claimWhatsAppLink`, which asks the bot function `hj_claim_link`).
+- Checked on the test site on 17 Dec with a made-up secret: `…/karimnagar-health-connect/jobs?wl=…` opened the jobs screen, the secret left the address, the test site's function was called and the bot's `hj_claim_link` answered (200, "no such link", nothing written). Every screen has its own file on the test site, so a bot link can open any screen directly.
+- Not yet checked: a real link, because making one writes a row in the bot's table and makes a member (a database change, the owner's yes first).
+
+Bot side: the deployed bot (code row `v137_b64`, loader function `smooth-responder` v199, read on 17 Dec, nothing changed) sends **no** button to the Health Jobs app.
+
+- The hi list has no Health Jobs row.
+- The word JOBS leads to a chat flow, or to a button for the Fingertip app, not Health Jobs.
+- HEALTH JOBS / RESUME opens the job-card form inside the chat.
+- "JOBS LOGIN <code>" gets the reply "Logged in. Go back to the Health Jobs page now." for any 10-character code. The bot checks nothing at that point; only the page can finish the sign-in.
+- The one-tap code (`loginLink`, the "Bharose Health Jobs" button, switch `HJ_ONE_TAP`) is only in the older code row `v133_b64`, where the switch was off. It was taken out afterwards. So this is "bring that code back, switched on", not "flip a switch".
+- The database part is already there and needs no change: `hj_login_link(number, name, role)` makes the secret (24 characters, works once, 15 minutes, at most 20 an hour per number, roles `seeker` and `employer`, callable by the bot only) and `hj_claim_link(code)` checks it.
+
+### 12.3 What has to change in the bot (the bot's own repository; this work cannot open it)
+
+In plain words, then the technical name.
+
+1. **Bring back the "Bharose Health Jobs" button.** The code is in the old row `v133_b64`: `loginLink`, the link builder (adds `/jobs`, `/jobs?role=…` or `/jobs?group=…`, then `wl=<secret>`), the button sender, the trigger words and the `hm.r.health` row.
+2. **Make a fresh sign-in secret every time the button is sent**, for the number the bot is talking to: call `hj_login_link` just before sending. Switch it on (`HJ_ONE_TAP`), best read from a setting so that it can be switched off without a new release. If making the secret fails, send the button without it; the person then lands on the jobs screen not signed in.
+3. **Read the app's address from the setting `HJ_APP_URL`** (the code already has this name, but nothing uses it today). Test value: `https://sridhar-2222.github.io/karimnagar-health-connect`. The bot adds `/jobs` itself. The old Lovable address must not stay as the fallback.
+4. **Add the ways in for a new person:** a "Health Jobs" row in the hi list; the button when the person picks "I want a job" (`hm.r.job`, `ent.j.s`: role `seeker`) or "I need staff" (`ent.j.e`: role `employer`); and after the job card is saved and after APPLY.
+5. **Stop the "JOBS LOGIN" reply from saying "Logged in".** While the code screen still exists the reply should send the button instead; after the code screen is removed (step 4 below) the handler goes too.
+6. **Test first with the owner's number only.** Until go-live, the new button goes only to the owner's test number(s); everyone else keeps today's answers. At go-live the limit is lifted.
+7. **Release and way back:** new code row (for example `v138_b64`), loader pointed at it with the new hash. Way back: point the loader at `v137_b64` again.
+
+Open point for the bot work (the reason the register calls for a "security rework"): a forwarded button signs in whoever taps it first. The limits are one use and 15 minutes. Pharma added a PIN the person sets (bot-gateway action "signin-link", Pharma pull request 43). For Health Jobs the proposal is no PIN for opening and browsing, because the owner wants the fewest steps for a new person; if a PIN is wanted later, the same Pharma pattern fits.
+
+### 12.4 Steps left, in order
 
 | # | Step | Needs the owner's yes? | State |
 |---|---|---|---|
-| 1 | Join screen keeps role and code after a reload | No (test site only) | Done 17 Dec |
-| 2 | Real-phone test of the second way in ("JOBS LOGIN" code) on the test site | Owner's phone | Open |
-| 3 | Chatbot button opens the test site signed in (bot change: switch on one-tap, new address) | Bot repository work; test first, live only with step 9 | Open, not reachable from this work |
-| 4 | Walk every screen on the test site with a signed-in test member: join, post a job, search, apply, urgent shift and chat, my card, admin | Test rows in schema `hj` are a database change: yes needed once | Open |
+| 1 | App takes the bot's link on any screen of the test site | No | Done, checked 17 Dec with a made-up secret |
+| 2 | Walk every screen on the test site with signed-in test members (one test sign-in link, a test seeker, a test employer, test jobs): join, post a job, search, apply, urgent shift and chat, my card, admin | Yes, once: test rows are a database change. They are deleted before the real data comes | Open |
+| 3 | Bot change of 12.3, shown to the owner's number only, then the owner's phone test: say hi, tap the button, the app opens signed in | Bot repository work, with its own release approval | Open, not reachable from this work |
+| 4 | After step 3 works on the phone: the Join screen for a person who is not signed in becomes one button, "Open WhatsApp"; the "JOBS LOGIN" code screen and its functions are removed (feature HJ-06) | No (test site only) | Open |
 | 5 | Owner types the admin PIN into the function's secrets (`ADMIN_PIN`) | Owner's own step | Open |
 | 6 | Copy the real data from the Lovable database into schema `hj` (method of `docs/REHEARSAL.md`: one dump, file hashes, counts before and after) | Yes (database change). Possible from 26 Dec, when Lovable can be read again | Open |
 | 7 | Nightly backup of schema `hj` and the files bucket | Yes (database access; storage place must be free) | Open |
 | 8 | Final address for the app: a free host that also works with a private repository, or the owner's own domain | Yes if it costs anything | Open |
-| 9 | Go live: bot buttons and links, Android app address and the published site all point to the new address; members sign in once more through the chatbot | Yes (go-live) | Open |
+| 9 | Go live: the bot button goes to everyone and points to the final address, the Android app address and the published site point there too | Yes (go-live) | Open |
 | 10 | Signed Android build on the new address | Owner's signing key; store account is the owner's | Open (key work is in pull request 14) |
 | 11 | Keep the Lovable copy untouched for 30 days as the way back, then decide | Yes before anything is removed | Open |
 
-Way back at every step: the Lovable app and its database are not changed by any step before 9. After go-live, pointing the bot's links back to the old address is the way back (section 7).
+Way back at every step: the Lovable app and its database are not changed by any step before 9. After go-live, pointing the bot's button back to the old address (setting `HJ_APP_URL`) is the way back (section 7).

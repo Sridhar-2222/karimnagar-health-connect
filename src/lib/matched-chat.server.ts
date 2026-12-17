@@ -1,5 +1,5 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { isChatReadOnly, type ChatMessageKind, type ChatSourceType, type ChatState } from "./domain";
+import { chatWorkStatus, isChatReadOnly, type ChatMessageKind, type ChatSourceType, type ChatState } from "./domain";
 
 export interface ChatAccess {
   sourceType: ChatSourceType;
@@ -53,7 +53,7 @@ export async function resolveChatSource(sourceType: ChatSourceType, sourceId: st
     sourceId: data.id,
     employerId: shift.employer_id,
     seekerId: data.seeker_id,
-    workStatus: shift.status,
+    workStatus: chatWorkStatus(sourceType, shift.status),
   };
 }
 
