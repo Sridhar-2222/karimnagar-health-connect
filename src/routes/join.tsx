@@ -236,6 +236,8 @@ function JoinPage() {
               onClick={() => {
                 setRole("seeker");
                 setChallenge(null);
+                // Keep the choice in the address, so a reload after WhatsApp comes back to the same role and code.
+                void navigate({ to: "/join", search: { role: "seeker" }, replace: true });
               }}
               className={`tap-target flex items-center justify-center gap-2 rounded-2xl border-2 px-3 text-base font-extrabold ${
                 role === "seeker" ? "border-seeker bg-seeker text-seeker-foreground" : "border-border bg-card text-foreground"
@@ -249,6 +251,8 @@ function JoinPage() {
               onClick={() => {
                 setRole("employer");
                 setChallenge(null);
+                // Keep the choice in the address, so a reload after WhatsApp comes back to the same role and code.
+                void navigate({ to: "/join", search: { role: "employer" }, replace: true });
               }}
               className={`tap-target flex items-center justify-center gap-2 rounded-2xl border-2 px-3 text-base font-extrabold ${
                 role === "employer" ? "border-employer bg-employer text-employer-foreground" : "border-border bg-card text-foreground"
