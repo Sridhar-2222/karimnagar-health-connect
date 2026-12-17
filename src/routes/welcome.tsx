@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Bell, CheckCircle2, Share2, ShieldCheck } from "lucide-react";
+import { ArrowRight, Bell, CheckCircle2, ShieldCheck } from "lucide-react";
 import { AppHeader } from "@/components/AppHeader";
 import { WhatsAppProofBadge } from "@/components/WhatsAppProofBadge";
 import { useApp } from "@/lib/app-context";
@@ -23,12 +23,6 @@ export const Route = createFileRoute("/welcome")({
 function WelcomePage() {
   const { lang, member, loadingSession, pushEnabled, enablePushAlerts } = useApp();
 
-  const origin = typeof window !== "undefined" ? window.location.origin : "";
-  const shareMsg =
-    lang === "te"
-      ? `🏥 భరోసే హెల్త్ జాబ్స్ — ఆసుపత్రి, క్లినిక్, ఫార్మసీ ఉద్యోగాలు మరియు సిబ్బంది కోసం ఉచితంగా చేరండి: ${origin}`
-      : `🏥 Bharose Health Jobs — Free healthcare jobs for hospitals, clinics, pharmacies & staff: ${origin}`;
-  const waShareUrl = `https://wa.me/?text=${encodeURIComponent(shareMsg)}`;
 
   if (loadingSession && !member) {
     return (
@@ -171,15 +165,6 @@ function WelcomePage() {
               <span>{pushEnabled ? t("alertsOn", lang) : t("enableAlerts", lang)}</span>
             </button>
 
-            <a
-              href={waShareUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="tap-target flex w-full items-center justify-center gap-2 rounded-2xl bg-whatsapp px-4 text-base font-extrabold text-whatsapp-foreground"
-            >
-              <Share2 className="size-5" />
-              <span>{t("shareWhatsapp", lang)}</span>
-            </a>
           </div>
         </article>
       </main>

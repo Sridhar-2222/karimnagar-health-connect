@@ -131,7 +131,7 @@ function JoinPage() {
           setChallenge(null);
           setWaitingForWhatsApp(false);
           toast.success(tr(lang, "✓ వాట్సాప్ ద్వారా లాగిన్ అయింది", "✓ Logged in with WhatsApp"));
-          if (result.member.waCode && isProfileComplete(result.member)) await navigate({ to: "/welcome" });
+          if (result.member.waCode && isProfileComplete(result.member)) await navigate({ to: result.member.role === "employer" ? "/employer" : "/jobs" });
           return;
         }
         if (result.reason === "not_yet") {
@@ -213,7 +213,8 @@ function JoinPage() {
         },
       });
       setRealMember(saved);
-      await navigate({ to: "/welcome" });
+      // Owner, 17 Dec 2026: after the details, open the work page itself. The welcome page's share button sent people back to WhatsApp.
+      await navigate({ to: saved.role === "employer" ? "/employer" : "/jobs" });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not save profile.");
     } finally {
