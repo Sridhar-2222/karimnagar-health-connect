@@ -269,6 +269,14 @@ export function isChatReadOnly(workStatus: string, eitherSideBlocked: boolean): 
   return workStatus !== "open" || eitherSideBlocked;
 }
 
+// An urgent shift turns "filled" by itself the moment enough people accept it.
+// That is exactly when the matched pair needs the chat ("Coming", "Reached",
+// location), so for urgent shifts "filled" keeps the chat open. A posted job
+// only turns "filled" when the employer marks it, so there the chat closes.
+export function chatWorkStatus(sourceType: "application" | "urgent", status: string): string {
+  return sourceType === "urgent" && status === "filled" ? "open" : status;
+}
+
 export interface JobListing {
   id: string;
   jobCode: string;

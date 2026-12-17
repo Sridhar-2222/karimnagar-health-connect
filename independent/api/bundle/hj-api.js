@@ -41377,6 +41377,9 @@ function canRateUrgentShift(shiftDate, startTime, endTime, now = Date.now()) {
 function isChatReadOnly(workStatus, eitherSideBlocked) {
   return workStatus !== "open" || eitherSideBlocked;
 }
+function chatWorkStatus(sourceType, status) {
+  return sourceType === "urgent" && status === "filled" ? "open" : status;
+}
 var MAIN_ROLES = JOB_ROLES.filter((r) => !r.kind);
 var SERVICE_ROLES = JOB_ROLES.filter((r) => r.kind === "service");
 var MARKETING_ROLES = JOB_ROLES.filter((r) => r.kind === "marketing");
@@ -42087,7 +42090,7 @@ async function resolveChatSource(sourceType, sourceId, allowInactive = false) {
     sourceId: data.id,
     employerId: shift.employer_id,
     seekerId: data.seeker_id,
-    workStatus: shift.status
+    workStatus: chatWorkStatus(sourceType, shift.status)
   };
 }
 async function resolveChatAccess(sourceType, sourceId, memberId) {
