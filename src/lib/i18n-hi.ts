@@ -54,6 +54,7 @@ export const HI: Record<string, string> = {
   "Logged in with WhatsApp": "WhatsApp से लॉगिन हो गया",
   "✓ Logged in with WhatsApp": "✓ WhatsApp से लॉगिन हो गया",
   "Send this ready-made message to our WhatsApp bot": "यह तैयार संदेश हमारे WhatsApp बॉट को भेजें",
+  "Sign in from our WhatsApp bot": "हमारे WhatsApp बॉट से साइन इन करें",
   "WhatsApp opens with the message ready. Tap Send and return here.":
     "WhatsApp संदेश के साथ खुलेगा। Send दबाएँ और यहाँ लौटें।",
   "Tap Send, then come back — checking every 3 seconds…":

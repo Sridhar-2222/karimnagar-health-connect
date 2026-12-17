@@ -2,7 +2,7 @@ import * as React from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { CheckCircle2, Minus, Plus, RefreshCw, ShieldCheck } from "lucide-react";
+import { CheckCircle2, Minus, Plus, ShieldCheck } from "lucide-react";
 import { AppHeader } from "@/components/AppHeader";
 import { VoiceInput } from "@/components/VoiceInput";
 import { PlacePicker } from "@/components/PlacePicker";
@@ -10,11 +10,8 @@ import { useApp } from "@/lib/app-context";
 import { MAIN_ROLES, MARKETING_ROLES, SERVICE_ROLES, getRoleLabel, type EmployerType, type JobRoleOption, type MemberRole } from "@/lib/domain";
 import { t, tr } from "@/lib/i18n";
 import { registerMember } from "@/lib/bharosearch.functions";
-import { checkWhatsAppLogin, createWhatsAppLogin } from "@/lib/whatsapp-login.functions";
-import { clearPendingLogin, readPendingLogin, savePendingLogin } from "@/lib/pending-login";
 import { ChevronDown } from "lucide-react";
-import { isProfileComplete } from "@/lib/domain";
-import { loginLink } from "@/lib/bot-contact";
+import { BOT_WORDS, waLink } from "@/lib/bot-contact";
 import { WhatsAppHelp } from "@/components/WhatsAppHelp";
 import { HEALTH_CIRCLES, circleLabel } from "@/lib/health-circles";
 
@@ -41,13 +38,8 @@ function JoinPage() {
   const navigate = useNavigate();
   const { lang, deviceKey, realMember, setRealMember, demoMode } = useApp();
   const registerFn = useServerFn(registerMember);
-  const createLoginFn = useServerFn(createWhatsAppLogin);
-  const checkLoginFn = useServerFn(checkWhatsAppLogin);
 
   const [role, setRole] = React.useState<MemberRole>(search.role ?? realMember?.role ?? "seeker");
-  const [challenge, setChallenge] = React.useState<{ code: string; expiresAt: string } | null>(null);
-  const [creatingLogin, setCreatingLogin] = React.useState(false);
-  const [waitingForWhatsApp, setWaitingForWhatsApp] = React.useState(false);
   const [name, setName] = React.useState(realMember?.name ?? "");
   const [employerType, setEmployerType] = React.useState<EmployerType>(realMember?.employerType ?? "hospital");
   const [place, setPlace] = React.useState(realMember?.place ?? "");
@@ -79,89 +71,6 @@ function JoinPage() {
     setAvailableFrom(realMember.availableFrom ?? "");
     setIsAvailable(realMember.isAvailable);
   }, [realMember]);
-
-  const startLogin = React.useCallback(async () => {
-    if (!deviceKey || demoMode) return;
-    // After a reload (common when coming back from WhatsApp) keep the code already shown.
-    const pending = readPendingLogin(role);
-    if (pending) {
-      setChallenge(pending);
-      setWaitingForWhatsApp(true);
-      return;
-    }
-    setCreatingLogin(true);
-    setWaitingForWhatsApp(false);
-    try {
-      const created = await createLoginFn({ data: { deviceKey, role } });
-      savePendingLogin(role, created);
-      setChallenge(created);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not start WhatsApp login.");
-    } finally {
-      setCreatingLogin(false);
-    }
-  }, [createLoginFn, demoMode, deviceKey, role]);
-
-  React.useEffect(() => {
-    if (deviceKey && !verified && !demoMode) void startLogin();
-  }, [deviceKey, verified, demoMode, startLogin]);
-
-  React.useEffect(() => {
-    if (!challenge || verified) return;
-    let stopped = false;
-    let checking = false;
-
-    const poll = async () => {
-      if (stopped || checking || document.visibilityState !== "visible") return;
-      if (new Date(challenge.expiresAt).getTime() <= Date.now()) {
-        clearPendingLogin();
-        setChallenge(null);
-        setWaitingForWhatsApp(false);
-        toast.info(tr(lang, "కోడ్ గడువు ముగిసింది. కొత్త కోడ్ తీసుకోండి.", "Code expired. Get a new code."));
-        return;
-      }
-      checking = true;
-      try {
-        const result = await checkLoginFn({ data: { deviceKey, code: challenge.code } });
-        if (stopped) return;
-        if (result.ok) {
-          stopped = true;
-          clearPendingLogin();
-          setRealMember(result.member);
-          setChallenge(null);
-          setWaitingForWhatsApp(false);
-          toast.success(tr(lang, "✓ వాట్సాప్ ద్వారా లాగిన్ అయింది", "✓ Logged in with WhatsApp"));
-          if (result.member.waCode && isProfileComplete(result.member)) await navigate({ to: result.member.role === "employer" ? "/employer" : "/jobs" });
-          return;
-        }
-        if (result.reason === "not_yet") {
-          setWaitingForWhatsApp(true);
-        } else {
-          stopped = true;
-          clearPendingLogin();
-          setChallenge(null);
-          setWaitingForWhatsApp(false);
-          toast.error(tr(lang, "ఈ కోడ్ పనిచేయలేదు. కొత్త కోడ్ తీసుకోండి.", "This code did not work. Get a new code."));
-        }
-      } catch (error) {
-        if (!stopped) console.error("WhatsApp login polling failed", error);
-      } finally {
-        checking = false;
-      }
-    };
-
-    void poll();
-    const interval = window.setInterval(() => void poll(), 3000);
-    const onVisibility = () => {
-      if (document.visibilityState === "visible") void poll();
-    };
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => {
-      stopped = true;
-      window.clearInterval(interval);
-      document.removeEventListener("visibilitychange", onVisibility);
-    };
-  }, [challenge, checkLoginFn, deviceKey, lang, setRealMember, verified, navigate]);
 
   const toggleTitle = (id: string) => {
     setTitles((previous) => (previous.includes(id) ? previous.filter((item) => item !== id) : [...previous, id]));
@@ -222,49 +131,10 @@ function JoinPage() {
     }
   };
 
-  const whatsappUrl = challenge
-    ? loginLink(challenge.code)
-    : null;
-
   return (
     <>
       <AppHeader pageKey="join" />
       <main className="mx-auto max-w-2xl space-y-5 px-4 py-6">
-        {!verified && (
-          <div className="grid grid-cols-2 gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                setRole("seeker");
-                setChallenge(null);
-                // Keep the choice in the address, so a reload after WhatsApp comes back to the same role and code.
-                void navigate({ to: "/join", search: { role: "seeker" }, replace: true });
-              }}
-              className={`tap-target flex items-center justify-center gap-2 rounded-2xl border-2 px-3 text-base font-extrabold ${
-                role === "seeker" ? "border-seeker bg-seeker text-seeker-foreground" : "border-border bg-card text-foreground"
-              }`}
-            >
-              <span aria-hidden="true">👩‍⚕️</span>
-              <span>{t("wantJobTitle", lang)}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setRole("employer");
-                setChallenge(null);
-                // Keep the choice in the address, so a reload after WhatsApp comes back to the same role and code.
-                void navigate({ to: "/join", search: { role: "employer" }, replace: true });
-              }}
-              className={`tap-target flex items-center justify-center gap-2 rounded-2xl border-2 px-3 text-base font-extrabold ${
-                role === "employer" ? "border-employer bg-employer text-employer-foreground" : "border-border bg-card text-foreground"
-              }`}
-            >
-              <span aria-hidden="true">🏥</span>
-              <span>{t("needStaffTitle", lang)}</span>
-            </button>
-          </div>
-        )}
-
         <div className="space-y-1">
           <h1 className="text-2xl font-extrabold text-foreground">
             {verified
@@ -280,62 +150,18 @@ function JoinPage() {
         </div>
 
         {!verified ? (
+          // Owner, 18 Dec 2026: sign in only from the bot's link. The app has no sign-in screen of its own.
           <section className="surface-card space-y-5 rounded-3xl p-5 text-center">
             <p className="text-base font-bold text-foreground">
-              {realMember && !realMember.whatsappVerified
-                ? tr(lang, "ఖాతా కొనసాగించడానికి మళ్ళీ వాట్సాప్‌తో ధృవీకరించండి", "Re-verify with WhatsApp to keep using your existing account")
-                : tr(lang, "వాట్సాప్‌లో ఇదిగో బాట్‌కు ఈ సందేశం పంపండి", "Send this ready-made message to our WhatsApp bot")}
+              {tr(lang, "వాట్సాప్ బాట్ నుండి లాగిన్ అవ్వండి", "Sign in from our WhatsApp bot")}
             </p>
-            {challenge && (
-              <div className="rounded-2xl border-2 border-dashed border-whatsapp bg-seeker-soft p-4">
-                <span className="block text-xs font-bold text-muted-foreground">JOBS LOGIN</span>
-                <strong className="mt-1 block break-all font-display text-3xl tracking-[0.18em] text-foreground">{challenge.code}</strong>
-                <span className="mt-1 block text-xs font-semibold text-muted-foreground">
-                  {tr(lang, "15 నిమిషాలు మాత్రమే చెల్లుతుంది", "Valid for 15 minutes")}
-                </span>
-              </div>
-            )}
-            {whatsappUrl ? (
-              <a
-                href={whatsappUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => setWaitingForWhatsApp(true)}
-                className="flex min-h-24 w-full flex-col items-center justify-center gap-1 rounded-3xl bg-whatsapp px-5 text-center text-2xl font-extrabold leading-tight text-whatsapp-foreground shadow-lg"
-              >
-                📲 వాట్సాప్‌తో లాగిన్
-                <span className="ml-2 text-base">/ Login with WhatsApp</span>
-              </a>
-            ) : (
-              <button
-                type="button"
-                disabled={creatingLogin}
-                onClick={() => void startLogin()}
-                className="tap-target flex w-full items-center justify-center gap-2 rounded-2xl bg-whatsapp px-5 text-xl font-extrabold text-whatsapp-foreground disabled:opacity-60"
-              >
-                <RefreshCw className={creatingLogin ? "size-6 animate-spin" : "size-6"} />
-                {creatingLogin ? "..." : tr(lang, "కొత్త లాగిన్ కోడ్ పొందండి", "Get a new login code")}
-              </button>
-            )}
-            {waitingForWhatsApp ? (
-              <p className="text-sm font-bold text-muted-foreground">
-                {tr(lang, "Send నొక్కి ఇక్కడికి తిరిగి రండి — మేము ప్రతి 3 సెకన్లకు చూస్తాము…", "Tap Send, then come back — checking every 3 seconds…")}
-              </p>
-            ) : (
-              // Owner phone test, 13 Dec 2026: the button alone looked like "the app sends me back to the bot".
-              <ol className="space-y-2 text-left text-base font-bold text-foreground">
-                {[
-                  tr(lang, "పచ్చ బటన్ నొక్కండి", "Tap the green button"),
-                  tr(lang, "వాట్సాప్‌లో Send ➤ నొక్కండి", "In WhatsApp, press Send ➤"),
-                  tr(lang, "ఇక్కడికి తిరిగి రండి — లాగిన్ దానంతటదే అవుతుంది", "Come back here — you are signed in automatically"),
-                ].map((step, i) => (
-                  <li key={step} className="flex items-center gap-3">
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-whatsapp text-sm font-extrabold text-whatsapp-foreground">{i + 1}</span>
-                    {step}
-                  </li>
-                ))}
-              </ol>
-            )}
+            <a
+              href={waLink(BOT_WORDS.seeker)}
+              className="flex min-h-24 w-full flex-col items-center justify-center gap-1 rounded-3xl bg-whatsapp px-5 text-center text-2xl font-extrabold leading-tight text-whatsapp-foreground shadow-lg"
+            >
+              📲 వాట్సాప్‌లో తెరవండి
+              <span className="ml-2 text-base">/ Open in WhatsApp</span>
+            </a>
           </section>
         ) : (
           <>
