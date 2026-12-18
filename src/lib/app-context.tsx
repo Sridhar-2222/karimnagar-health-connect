@@ -84,8 +84,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         }
         if (res.reason === "used" || res.reason === "expired") {
           toast.info(
-            tr(readStoredLang(), "ఈ లింక్ ఇప్పటికే వాడారు లేదా గడువు ముగిసింది. అవసరమైతే \"వాట్సాప్‌తో లాగిన్\" నొక్కండి.",
-              "This link was already used or has expired. If needed, tap \"Login with WhatsApp\"."),
+            tr(readStoredLang(), "ఈ లింక్ ఇప్పటికే వాడారు లేదా గడువు ముగిసింది. కొత్త లింక్ కోసం వాట్సాప్ బాట్‌కు hi పంపండి.",
+              "This link was already used or has expired. Send hi to the WhatsApp bot for a new link."),
           );
         }
       } catch (err) {
