@@ -96,7 +96,6 @@ function WelcomePage() {
               <h1 className="font-display text-xl font-extrabold text-primary">
                 Bharose Health Jobs
               </h1>
-              <p className="text-xs font-semibold text-muted-foreground">{t("districtTag", lang)}</p>
             </div>
             <div className="shrink-0 rounded-2xl border-2 border-primary bg-seeker-soft px-3.5 py-2 text-center">
               <span className="block text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
@@ -125,7 +124,6 @@ function WelcomePage() {
                 <ShieldCheck className="size-6 shrink-0" />
                 <span>{tr(lang, "WhatsApp ద్వారా లాగిన్ అయింది", "Logged in with WhatsApp")}</span>
               </dd>
-              <p className="mt-1.5 text-sm font-bold text-muted-foreground">{t("noPasswordNote", lang)}</p>
             </div>
 
             <div className="space-y-2 pt-1">

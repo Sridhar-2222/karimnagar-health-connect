@@ -190,7 +190,6 @@ function UrgentPage() {
         <section className="tile-employer rounded-3xl p-5 text-center">
           <p className="text-4xl">⚡</p>
           <h1 className="mt-1 text-2xl font-extrabold text-foreground">{tr(lang, "ఈరోజు / అర్జెంట్ షిఫ్టులు", "Today / Urgent shifts")}</h1>
-          <p className="mt-1 flex items-center justify-center gap-1.5 text-xs font-bold text-muted-foreground"><Lock className="size-3.5" />{tr(lang, "Accept అయ్యే వరకు పేరు మరియు ఫోన్ దాగి ఉంటాయి", "Names and phones stay hidden until acceptance")}</p>
         </section>
 
         {completeSeeker && <section className="surface-card space-y-3 rounded-2xl p-4">

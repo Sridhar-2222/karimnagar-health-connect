@@ -42,7 +42,6 @@ function HomePage() {
       <AppHeader pageKey="home" />
       <main className="mx-auto max-w-2xl space-y-7 px-4 py-6">
         <section className="space-y-1.5 text-center">
-          <p className="text-sm font-bold text-primary">{t("districtTag", lang)}</p>
           <h1 className="font-display text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
             {t("homeHeadline", lang)}
           </h1>
@@ -68,10 +67,6 @@ function HomePage() {
               <h2 className="text-2xl font-extrabold leading-snug text-foreground">
                 {tr(lang, "ఉద్యోగం కావాలి", "I want a job")}
               </h2>
-              <p className="text-sm font-bold text-seeker">
-                {lang === "en" ? "ఉద్యోగం కావాలి" : "I want a job"}
-              </p>
-              <p className="text-xs font-medium text-muted-foreground">{t("wantJobSub", lang)}</p>
             </div>
           </Link>
 
@@ -90,10 +85,6 @@ function HomePage() {
               <h2 className="text-2xl font-extrabold leading-snug text-foreground">
                 {tr(lang, "సిబ్బంది కావాలి", "I need staff")}
               </h2>
-              <p className="text-sm font-bold text-employer">
-                {lang === "en" ? "సిబ్బంది కావాలి" : "I need staff"}
-              </p>
-              <p className="text-xs font-medium text-muted-foreground">{t("needStaffSub", lang)}</p>
             </div>
           </Link>
 

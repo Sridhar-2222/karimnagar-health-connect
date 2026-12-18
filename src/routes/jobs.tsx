@@ -187,7 +187,6 @@ function JobsPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="text-base font-extrabold text-foreground">{t("iAmAvailable", lang)}</p>
-                <p className="text-xs font-medium text-muted-foreground">{t("iAmAvailableHint", lang)}</p>
               </div>
               <button type="button" disabled={savingAvail} onClick={() => void handleToggleAvailable()} className={`min-h-12 rounded-xl border-2 px-4 text-sm font-extrabold ${isAvailableNow ? "border-seeker bg-seeker text-seeker-foreground" : "border-border bg-secondary text-secondary-foreground"}`}>
                 {isAvailableNow ? (tr(lang, "✓ సిద్ధంగా ఉన్నాను", "✓ Available ON")) : (tr(lang, "ఆఫ్‌లో ఉంది", "Available OFF"))}
@@ -199,14 +198,12 @@ function JobsPage() {
           </section>
         ) : (
           <section className="tile-seeker flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4">
-            <p className="text-sm font-extrabold text-foreground">{tr(lang, "దరఖాస్తు చేయడానికి వాట్సాప్‌తో లాగిన్ చేయండి", "Log in with WhatsApp to apply anonymously")}</p>
             {member ? <Link to="/join" search={{ role: "seeker" }} className="flex min-h-12 items-center rounded-xl bg-seeker px-4 text-sm font-extrabold text-seeker-foreground">📲 {t("joinSubmit", lang)}</Link>
               : <a href={waLink(BOT_WORDS.seeker)} className="flex min-h-12 items-center rounded-xl bg-seeker px-4 text-sm font-extrabold text-seeker-foreground">📲 {tr(lang, "వాట్సాప్‌లో తెరవండి", "Open in WhatsApp")}</a>}
           </section>
         )}
 
         <section className="surface-card space-y-3 rounded-2xl p-4">
-          <p className="flex items-center gap-2 text-xs font-extrabold text-muted-foreground"><Lock className="size-4 text-primary" />{tr(lang, "మ్యాచ్ అయ్యే వరకు పేరు మరియు ఫోన్ దాగి ఉంటాయి", "Names and phones stay hidden until a match")}</p>
           {circle && (
             <button type="button" onClick={() => { setGroupFilter(undefined); void navigate({ to: "/jobs", search: {} }); }} className="flex min-h-11 items-center gap-2 rounded-full bg-[#DDF0EA] px-4 text-sm font-extrabold text-foreground">
               <span aria-hidden="true">{circle.emoji}</span>
@@ -281,7 +278,6 @@ function JobsPage() {
                         {proofPending ? pendingLabel : status === "applied" ? <><CheckCircle2 className="size-5" /><span>{tr(lang, "దరఖాస్తు అయింది — షార్ట్‌లిస్ట్ కోసం వేచి ఉండండి", "Applied — waiting for shortlist")}</span></> : <span>{t("applyNow", lang)}</span>}
                       </Button>
                       {status === "applied" && <button type="button" onClick={() => void handleApplicationAction(job, "decline")} className="min-h-10 w-full text-xs font-bold text-muted-foreground underline">{tr(lang, "దరఖాస్తు వెనక్కి తీసుకోండి", "Withdraw application")}</button>}
-                      {!status && <p className="flex items-center justify-center gap-1.5 text-center text-xs font-bold text-muted-foreground"><Lock className="size-3.5" />{tr(lang, "ఆసుపత్రి షార్ట్‌లిస్ట్ చేస్తేనే కాంటాక్ట్", "Contact unlocks only after shortlist")}</p>}
                     </div>
                   )}
                 </article>

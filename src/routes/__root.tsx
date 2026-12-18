@@ -82,6 +82,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { name: "theme-color", content: "#F8FBF9" },
+      { name: "color-scheme", content: "only light" },
       { title: "Bharose Health Jobs" },
       {
         name: "description",

@@ -6,17 +6,7 @@ import { LANGS } from "@/lib/domain";
 import { tr } from "@/lib/i18n";
 import { useApp } from "@/lib/app-context";
 import { BOT_WORDS, waLink } from "@/lib/bot-contact";
-
-interface SpeechRecognitionLike {
-  lang: string;
-  interimResults: boolean;
-  maxAlternatives: number;
-  start: () => void;
-  stop: () => void;
-  onresult: ((ev: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-  onerror: (() => void) | null;
-  onend: (() => void) | null;
-}
+import { startListening, voiceSupported } from "@/lib/voice";
 
 /**
  * Floating white "ask" pill at the bottom of the page (locked PharmaTech design, 18 Dec 2026).
@@ -33,42 +23,28 @@ export function WhatsAppHelp({
   const { isPreview } = useApp();
   const [text, setText] = React.useState("");
   const [listening, setListening] = React.useState(false);
-  const recRef = React.useRef<SpeechRecognitionLike | null>(null);
+  const stopRef = React.useRef<(() => void) | null>(null);
 
-  React.useEffect(() => () => recRef.current?.stop(), []);
+  React.useEffect(() => () => stopRef.current?.(), []);
 
   const toggleMic = () => {
     if (listening) {
-      recRef.current?.stop();
+      stopRef.current?.();
+      stopRef.current = null;
       setListening(false);
       return;
     }
-    const win = window as unknown as {
-      SpeechRecognition?: new () => SpeechRecognitionLike;
-      webkitSpeechRecognition?: new () => SpeechRecognitionLike;
-    };
-    const Ctor = win.SpeechRecognition ?? win.webkitSpeechRecognition;
-    if (!Ctor) {
+    if (!voiceSupported()) {
       toast.info(tr(lang, "ఈ బ్రౌజర్‌లో వాయిస్ లేదు. టైప్ చేయండి.", "Voice is not available in this browser. Please type."));
       return;
     }
-    const rec = new Ctor();
-    rec.lang = LANGS.find((l) => l.code === lang)?.speech ?? "en-IN";
-    rec.interimResults = false;
-    rec.maxAlternatives = 1;
-    rec.onresult = (event) => {
-      const said = event.results[0]?.[0]?.transcript?.trim() ?? "";
-      if (said) setText(said);
-    };
-    rec.onerror = () => setListening(false);
-    rec.onend = () => setListening(false);
-    recRef.current = rec;
     setListening(true);
-    try {
-      rec.start();
-    } catch {
-      setListening(false);
-    }
+    stopRef.current = startListening({
+      lang: LANGS.find((l) => l.code === lang)?.speech ?? "en-IN",
+      startText: text,
+      onText: setText,
+      onStop: () => setListening(false),
+    });
   };
 
   const href = waLink(text.trim() || BOT_WORDS[word]);

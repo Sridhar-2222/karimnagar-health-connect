@@ -143,18 +143,11 @@ function JoinPage() {
                 ? t("joinTitleEmployer", lang)
                 : t("joinTitleSeeker", lang)}
           </h1>
-          <p className="flex items-center gap-1.5 text-sm font-semibold text-primary">
-            <ShieldCheck className="size-5" />
-            {tr(lang, "పాస్‌వర్డ్ లేదు · ఫోన్ నంబర్ టైప్ చేయాల్సిన అవసరం లేదు", "No password · never type your phone number")}
-          </p>
         </div>
 
         {!verified ? (
           // Owner, 18 Dec 2026: sign in only from the bot's link. The app has no sign-in screen of its own.
           <section className="surface-card space-y-5 rounded-3xl p-5 text-center">
-            <p className="text-base font-bold text-foreground">
-              {tr(lang, "వాట్సాప్ బాట్ నుండి లాగిన్ అవ్వండి", "Sign in from our WhatsApp bot")}
-            </p>
             <a
               href={waLink(BOT_WORDS.seeker)}
               className="flex min-h-24 w-full flex-col items-center justify-center gap-1 rounded-3xl bg-whatsapp px-5 text-center text-2xl font-extrabold leading-tight text-whatsapp-foreground shadow-lg"
