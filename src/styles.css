@@ -91,7 +91,7 @@
 }
 
 :root {
-  color-scheme: light;
+  color-scheme: only light;
   --radius: 0.9rem;
   --background: oklch(0.985 0.008 85);
   --foreground: oklch(0.22 0.025 195);

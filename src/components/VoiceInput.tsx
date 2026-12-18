@@ -4,17 +4,7 @@ import { Mic, MicOff } from "lucide-react";
 import { toast } from "sonner";
 import { useApp } from "@/lib/app-context";
 import { t, tr } from "@/lib/i18n";
-
-interface SpeechRecognitionLike {
-  lang: string;
-  interimResults: boolean;
-  maxAlternatives: number;
-  start: () => void;
-  stop: () => void;
-  onresult: ((ev: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-  onerror: (() => void) | null;
-  onend: (() => void) | null;
-}
+import { startListening, voiceSupported } from "@/lib/voice";
 
 interface VoiceInputProps {
   id?: string;
@@ -43,54 +33,37 @@ export function VoiceInput({
 }: VoiceInputProps) {
   const { lang } = useApp();
   const [listening, setListening] = React.useState(false);
-  const recognitionRef = React.useRef<SpeechRecognitionLike | null>(null);
+  const stopRef = React.useRef<(() => void) | null>(null);
 
   React.useEffect(() => {
     return () => {
-      recognitionRef.current?.stop();
+      stopRef.current?.();
     };
   }, []);
 
   const toggleMic = () => {
     if (listening) {
-      recognitionRef.current?.stop();
+      stopRef.current?.();
+      stopRef.current = null;
       setListening(false);
       return;
     }
-    if (typeof window === "undefined") return;
-    const win = window as unknown as {
-      SpeechRecognition?: new () => SpeechRecognitionLike;
-      webkitSpeechRecognition?: new () => SpeechRecognitionLike;
-    };
-    const Ctor = win.SpeechRecognition ?? win.webkitSpeechRecognition;
-    if (!Ctor) {
+    if (!voiceSupported()) {
       toast.info(
         tr(lang, "ఈ బ్రౌజర్‌లో వాయిస్ టైపింగ్ అందుబాటులో లేదు. దయచేసి టైప్ చేయండి.", "Voice input is not supported in this browser. Please type."),
       );
       return;
     }
-    const rec = new Ctor();
-    rec.lang = LANGS.find((l) => l.code === lang)?.speech ?? "en-IN";
-    rec.interimResults = false;
-    rec.maxAlternatives = 1;
-    rec.onresult = (event) => {
-      const transcript = event.results[0]?.[0]?.transcript?.trim() ?? "";
-      if (!transcript) return;
-      const next = digitsOnly ? transcript.replace(/\D/g, "") : transcript;
-      onChange(maxLength ? next.slice(0, maxLength) : next);
-    };
-    rec.onerror = () => {
-      setListening(false);
-      toast.error(tr(lang, "మళ్ళీ మైక్ నొక్కి మాట్లాడండి", "Could not hear clearly. Try again."));
-    };
-    rec.onend = () => setListening(false);
-    recognitionRef.current = rec;
     setListening(true);
-    try {
-      rec.start();
-    } catch {
-      setListening(false);
-    }
+    stopRef.current = startListening({
+      lang: LANGS.find((l) => l.code === lang)?.speech ?? "en-IN",
+      startText: digitsOnly ? "" : value,
+      onText: (heard) => {
+        const next = digitsOnly ? heard.replace(/\D/g, "") : heard;
+        onChange(maxLength ? next.slice(0, maxLength) : next);
+      },
+      onStop: () => setListening(false),
+    });
   };
 
   return (

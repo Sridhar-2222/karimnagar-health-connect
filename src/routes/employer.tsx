@@ -112,7 +112,6 @@ function EmployerPage() {
     return (
       <><AppHeader pageKey="employer" /><main className="mx-auto max-w-xl space-y-4 px-4 py-12 text-center">
         <p className="text-4xl">🏥</p><h1 className="text-2xl font-extrabold text-foreground">{t("joinTitleEmployer", lang)}</h1>
-        <p className="text-sm font-medium text-muted-foreground">{tr(lang, "ఉద్యోగాలు పోస్ట్ చేయడానికి వాట్సాప్ బాట్ ద్వారా లాగిన్ చేయండి. ఫోన్ నంబర్ టైప్ చేయాల్సిన అవసరం లేదు.", "Log in through the WhatsApp bot to post jobs. Never type your phone number.")}</p>
         {member ? <Link to="/join" search={{ role: "employer" }} className="tap-target inline-flex items-center justify-center rounded-2xl bg-employer px-8 text-lg font-extrabold text-employer-foreground">📲 {t("joinSubmit", lang)}</Link>
           : <a href={waLink(BOT_WORDS.seeker)} className="tap-target inline-flex items-center justify-center rounded-2xl bg-employer px-8 text-lg font-extrabold text-employer-foreground">📲 {tr(lang, "వాట్సాప్‌లో తెరవండి", "Open in WhatsApp")}</a>}
         <WhatsAppHelp lang={lang} word="general" />
