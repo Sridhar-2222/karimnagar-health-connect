@@ -20,15 +20,18 @@ describe("WhatsApp seeker profiles", () => {
     expect(mapWhatsAppSeekerProfile(wa).titles).toEqual(["other"]);
     expect(mapWhatsAppSeekerProfile(wa).custom_title).toBe("Special equipment aide");
   });
-  it.each(["pending", "rejected"])("blocks Apply and Accept for %s proof", (status) => {
-    expect(canSubmitSeekerProof({ waProofStatus: status })).toBe(false);
-    expect(() => requireSeekerProof({ waProofStatus: status })).toThrow("Proof check pending");
+  it("blocks Apply and Accept for rejected proof", () => {
+    expect(canSubmitSeekerProof({ waProofStatus: "rejected" })).toBe(false);
+    expect(() => requireSeekerProof({ waProofStatus: "rejected" })).toThrow("Proof check pending");
+  });
+  it("allows pending proof (owner, 18 Dec 2026: bot sign-in is enough)", () => {
+    expect(canSubmitSeekerProof({ waProofStatus: "pending" })).toBe(true);
   });
   it("allows verified proof", () => {
     expect(canSubmitSeekerProof({ waProofStatus: "verified" })).toBe(true);
   });
   it("allows PIN-approved override without rewriting the bot status", () => {
     expect(canSubmitSeekerProof({ waProofStatus: "rejected", waProofOverride: true })).toBe(true);
-    expect(canSubmitSeekerProof({ waProofStatus: "pending", waProofOverride: false })).toBe(false);
+    expect(canSubmitSeekerProof({ waProofStatus: "rejected", waProofOverride: false })).toBe(false);
   });
 });

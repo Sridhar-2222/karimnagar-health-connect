@@ -41520,7 +41520,7 @@ function mapWhatsAppSeekerProfile(wa) {
   };
 }
 function canSubmitSeekerProof(member) {
-  return !member.waProofStatus || member.waProofStatus === "verified" || member.waProofOverride === true;
+  return member.waProofStatus !== "rejected" || member.waProofOverride === true;
 }
 function requireSeekerProof(member) {
   if (!canSubmitSeekerProof(member)) throw new Error("Proof check pending");
