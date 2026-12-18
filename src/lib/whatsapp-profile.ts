@@ -41,7 +41,8 @@ export function mapWhatsAppSeekerProfile(wa: WhatsAppProfile) {
 
 export function canSubmitSeekerProof(member: { waProofStatus?: string | null | undefined; waProofOverride?: boolean | undefined }): boolean {
   // Absent wa_profile preserves the existing manual-profile flow.
-  return !member.waProofStatus || member.waProofStatus === "verified" || member.waProofOverride === true;
+  // Owner, 18 Dec 2026 (launch): signing in through the bot is enough to apply. Only a rejected proof blocks.
+  return member.waProofStatus !== "rejected" || member.waProofOverride === true;
 }
 
 export function requireSeekerProof(member: Parameters<typeof canSubmitSeekerProof>[0]): void {

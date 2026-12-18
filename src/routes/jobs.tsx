@@ -10,6 +10,7 @@ import { ChatPanel } from "@/components/ChatPanel";
 import { useApp } from "@/lib/app-context";
 import { JOB_ROLES, getJobRole, getPlaceDistanceKm, getRoleLabel, isProfileComplete, type ApplicationStatus, type JobListing } from "@/lib/domain";
 import { shiftLabel, t, tr } from "@/lib/i18n";
+import { BOT_WORDS, waLink } from "@/lib/bot-contact";
 import { applyToJob, listOpenJobs, updateApplicationStatus, updateSeekerAvailability } from "@/lib/bharosearch.functions";
 import { DEMO_JOBS } from "@/lib/demo-data";
 import { circleLabel, getHealthCircle, inCircle } from "@/lib/health-circles";
@@ -199,7 +200,8 @@ function JobsPage() {
         ) : (
           <section className="tile-seeker flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4">
             <p className="text-sm font-extrabold text-foreground">{tr(lang, "దరఖాస్తు చేయడానికి వాట్సాప్‌తో లాగిన్ చేయండి", "Log in with WhatsApp to apply anonymously")}</p>
-            <Link to="/join" search={{ role: "seeker" }} className="flex min-h-12 items-center rounded-xl bg-seeker px-4 text-sm font-extrabold text-seeker-foreground">📲 {t("joinSubmit", lang)}</Link>
+            {member ? <Link to="/join" search={{ role: "seeker" }} className="flex min-h-12 items-center rounded-xl bg-seeker px-4 text-sm font-extrabold text-seeker-foreground">📲 {t("joinSubmit", lang)}</Link>
+              : <a href={waLink(BOT_WORDS.seeker)} className="flex min-h-12 items-center rounded-xl bg-seeker px-4 text-sm font-extrabold text-seeker-foreground">📲 {tr(lang, "వాట్సాప్‌లో తెరవండి", "Open in WhatsApp")}</a>}
           </section>
         )}
 
