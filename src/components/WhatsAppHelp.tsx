@@ -56,7 +56,8 @@ export function WhatsAppHelp({
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          window.open(href, "_blank", "noopener,noreferrer");
+          // A plain page change opens WhatsApp in every phone browser; window.open can be blocked.
+          window.location.href = href;
         }}
         className="glass-search-pill mx-auto flex max-w-2xl items-center gap-1.5 py-1.5 pl-4 pr-1.5"
       >
@@ -83,13 +84,13 @@ export function WhatsAppHelp({
         >
           {listening ? <MicOff className="size-5" /> : <Mic className="size-5" />}
         </button>
-        <button
-          type="submit"
+        <a
+          href={href}
           aria-label={tr(lang, "వాట్సాప్‌లో పంపండి", "Send on WhatsApp")}
           className="flex size-11 shrink-0 items-center justify-center rounded-full bg-whatsapp text-whatsapp-foreground"
         >
           <Send className="size-5" />
-        </button>
+        </a>
       </form>
     </div>
   );
