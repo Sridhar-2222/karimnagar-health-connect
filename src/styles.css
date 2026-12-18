@@ -30,8 +30,8 @@
  */
 
 @theme inline {
-  --font-sans: "Noto Sans Telugu", "DM Sans", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
-  --font-display: "DM Sans", "Noto Sans Telugu", "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-sans: "Noto Sans Telugu", "Plus Jakarta Sans", "Noto Sans Devanagari", -apple-system, system-ui, sans-serif;
+  --font-display: "Plus Jakarta Sans", "Noto Sans Telugu", "Noto Sans Devanagari", system-ui, sans-serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -154,42 +154,120 @@
   --shadow-book: 0 14px 36px -10px oklch(0.38 0.06 65 / 0.18);
 }
 
+
+/* ==========================================================================
+   PHARMATECH — LOCKED DESIGN TOKENS (owner, 18 Dec 2026). DO NOT MODIFY WITHOUT APPROVAL.
+   Copy of /mnt/project-files/design-tokens/pharmatech-locked-tokens.css (values unchanged).
+   ========================================================================== */
+:root {
+  --bg-canvas-top: #F8FBF9;
+  --bg-canvas-bottom: #EEF5F2;
+  --bg-surface-white: rgba(255, 255, 255, 0.92);
+
+  --text-primary: #182729;
+  --text-secondary: #53666A;
+  --text-muted: #7C8F93;
+  --text-mint-accent: #125C49;
+  --text-peach-accent: #9E3B28;
+  --text-sky-accent: #1C4878;
+  --text-aqua-accent: #155754;
+
+  --grad-mint: linear-gradient(145deg, rgba(232, 249, 242, 0.88) 0%, rgba(212, 241, 230, 0.74) 100%);
+  --grad-peach: linear-gradient(145deg, rgba(255, 238, 231, 0.88) 0%, rgba(252, 220, 209, 0.74) 100%);
+  --grad-sky: linear-gradient(145deg, rgba(234, 243, 254, 0.88) 0%, rgba(214, 231, 250, 0.74) 100%);
+  --grad-aqua: linear-gradient(145deg, rgba(231, 248, 247, 0.88) 0%, rgba(212, 240, 238, 0.74) 100%);
+
+  --border-mint: rgba(162, 222, 201, 0.65);
+  --border-peach: rgba(246, 192, 175, 0.65);
+  --border-sky: rgba(176, 207, 244, 0.65);
+  --border-aqua: rgba(164, 221, 217, 0.65);
+  --border-glass-highlight: rgba(255, 255, 255, 0.85);
+
+  --shadow-mint: 0 10px 24px -6px rgba(42, 162, 126, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  --shadow-peach: 0 10px 24px -6px rgba(224, 108, 82, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  --shadow-sky: 0 10px 24px -6px rgba(66, 126, 210, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  --shadow-aqua: 0 10px 24px -6px rgba(40, 156, 150, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  --shadow-search-pill: 0 12px 32px -4px rgba(24, 48, 44, 0.10), 0 2px 6px rgba(24, 48, 44, 0.04);
+
+  --blur-card: 16px;
+  --blur-pill: 20px;
+  --radius-card: 22px;
+  --radius-pill: 9999px;
+}
+
+/* The app's own colour names now point at the locked tokens, so every page takes the new look. */
+:root {
+  --background: var(--bg-canvas-top);
+  --foreground: var(--text-primary);
+  --card: var(--bg-surface-white);
+  --card-foreground: var(--text-primary);
+  --popover: #FFFFFF;
+  --popover-foreground: var(--text-primary);
+  --primary: var(--text-mint-accent);
+  --muted-foreground: var(--text-secondary);
+  --secondary-foreground: var(--text-mint-accent);
+  --border: var(--border-mint);
+  --input: var(--border-aqua);
+  --ring: var(--text-mint-accent);
+  --seeker: var(--text-mint-accent);
+  --seeker-soft: rgba(232, 249, 242, 0.88);
+  --seeker-border: var(--border-mint);
+  --employer: var(--text-peach-accent);
+  --employer-soft: rgba(255, 238, 231, 0.88);
+  --employer-border: var(--border-peach);
+  --call: var(--text-aqua-accent);
+}
+
 @layer base {
   * {
     border-color: var(--color-border);
   }
 
   body {
-    background-color: var(--color-background);
-    color: var(--color-foreground);
+    background: linear-gradient(180deg, var(--bg-canvas-top) 0%, var(--bg-canvas-bottom) 100%);
+    background-attachment: fixed;
+    color: var(--text-primary);
     font-family: var(--font-sans);
+    min-height: 100dvh;
+    -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
     overflow-x: hidden;
   }
 }
 
 @utility tile-seeker {
-  background: linear-gradient(155deg, oklch(0.975 0.022 180), var(--seeker-soft));
-  border: 2px solid var(--seeker-border);
-  box-shadow: var(--shadow-tile);
+  background: var(--grad-mint);
+  border: 1px solid var(--border-mint);
+  box-shadow: var(--shadow-mint);
+  border-radius: var(--radius-card);
+  -webkit-backdrop-filter: blur(var(--blur-card));
+  backdrop-filter: blur(var(--blur-card));
 }
 
 @utility tile-employer {
-  background: linear-gradient(155deg, oklch(0.982 0.024 75), var(--employer-soft));
-  border: 2px solid var(--employer-border);
-  box-shadow: var(--shadow-tile);
+  background: var(--grad-peach);
+  border: 1px solid var(--border-peach);
+  box-shadow: var(--shadow-peach);
+  border-radius: var(--radius-card);
+  -webkit-backdrop-filter: blur(var(--blur-card));
+  backdrop-filter: blur(var(--blur-card));
 }
 
 @utility book-page-card {
-  background: linear-gradient(180deg, oklch(0.996 0.01 85), var(--book-paper));
-  border: 2px solid var(--book-border);
-  box-shadow: var(--shadow-book);
+  background: var(--grad-sky);
+  border: 1px solid var(--border-sky);
+  box-shadow: var(--shadow-sky);
+  border-radius: var(--radius-card);
+  -webkit-backdrop-filter: blur(var(--blur-card));
+  backdrop-filter: blur(var(--blur-card));
 }
 
 @utility surface-card {
-  background-color: var(--card);
-  border: 1.5px solid var(--border);
-  box-shadow: var(--shadow-card);
+  background: var(--grad-mint);
+  border: 1px solid var(--border-mint);
+  box-shadow: var(--shadow-mint);
+  -webkit-backdrop-filter: blur(var(--blur-card));
+  backdrop-filter: blur(var(--blur-card));
 }
 
 @utility tap-target {
@@ -207,4 +285,28 @@
 
 @utility animate-mic-pulse {
   animation: mic-pulse 1.3s ease-in-out infinite;
+}
+
+/* Locked PharmaTech glass classes */
+@utility glass-card {
+  border-radius: var(--radius-card);
+  -webkit-backdrop-filter: blur(var(--blur-card));
+  backdrop-filter: blur(var(--blur-card));
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+  &:active { transform: scale(0.98); }
+}
+@utility glass-card-mint { background: var(--grad-mint); border: 1px solid var(--border-mint); box-shadow: var(--shadow-mint); }
+@utility glass-card-peach { background: var(--grad-peach); border: 1px solid var(--border-peach); box-shadow: var(--shadow-peach); }
+@utility glass-card-sky { background: var(--grad-sky); border: 1px solid var(--border-sky); box-shadow: var(--shadow-sky); }
+@utility glass-card-aqua { background: var(--grad-aqua); border: 1px solid var(--border-aqua); box-shadow: var(--shadow-aqua); }
+@utility glass-search-pill {
+  background: var(--bg-surface-white);
+  border: 1px solid var(--border-glass-highlight);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-search-pill);
+  -webkit-backdrop-filter: blur(var(--blur-pill));
+  backdrop-filter: blur(var(--blur-pill));
+}
+@utility safe-bottom-bar {
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
 }
