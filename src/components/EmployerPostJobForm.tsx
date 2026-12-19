@@ -3,7 +3,6 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { Minus, Plus } from "lucide-react";
 import { VoiceInput } from "./VoiceInput";
-import { PlacePicker } from "./PlacePicker";
 import { useApp } from "@/lib/app-context";
 import { JOB_ROLES, type JobShift } from "@/lib/domain";
 import { shiftLabel, t, tr } from "@/lib/i18n";
@@ -41,10 +40,6 @@ export function EmployerPostJobForm({ defaultPlace, onPosted }: EmployerPostJobF
     const maxVal = Number(salaryMax);
     if (Number.isNaN(minVal) || Number.isNaN(maxVal) || minVal < 0 || maxVal < minVal) {
       toast.error(tr(lang, "సరైన జీతం నమోదు చేయండి", "Enter a valid salary range (max ≥ min)."));
-      return;
-    }
-    if (!place.trim()) {
-      toast.error(tr(lang, "ఊరు / పట్టణం నమోదు చేయండి", "Enter the place."));
       return;
     }
     setSubmitting(true);
@@ -183,13 +178,6 @@ export function EmployerPostJobForm({ defaultPlace, onPosted }: EmployerPostJobF
             placeholder={tr(lang, "ఉదా: GNM / D.Pharm / DMLT", "e.g. GNM / D.Pharm / DMLT")}
           />
         </div>
-      </div>
-
-      <div className="space-y-2">
-        <label htmlFor="post-place" className="block text-base font-extrabold text-foreground">
-          {t("placeLabel", lang)} *
-        </label>
-        <PlacePicker id="post-place" value={place} onChange={setPlace} required />
       </div>
 
       <div className="space-y-2">

@@ -5,7 +5,6 @@ import { toast } from "sonner";
 import { CheckCircle2, Minus, Plus, ShieldCheck } from "lucide-react";
 import { AppHeader } from "@/components/AppHeader";
 import { VoiceInput } from "@/components/VoiceInput";
-import { PlacePicker } from "@/components/PlacePicker";
 import { useApp } from "@/lib/app-context";
 import { MAIN_ROLES, MARKETING_ROLES, SERVICE_ROLES, getRoleLabel, type EmployerType, type JobRoleOption, type MemberRole } from "@/lib/domain";
 import { t, tr } from "@/lib/i18n";
@@ -88,10 +87,6 @@ function JoinPage() {
     }
     if (!name.trim()) {
       toast.error(tr(lang, "దయచేసి పేరు నమోదు చేయండి", "Please enter a name."));
-      return;
-    }
-    if (!place.trim()) {
-      toast.error(tr(lang, "దయచేసి ఊరు / పట్టణం ఎంచుకోండి", "Please enter your town or village."));
       return;
     }
     if (role === "seeker" && titles.length === 0) {
@@ -185,11 +180,6 @@ function JoinPage() {
                   </div>
                 </div>
               )}
-
-              <div className="space-y-2">
-                <label htmlFor="join-place" className="block text-base font-extrabold text-foreground">{t("placeLabel", lang)} *</label>
-                <PlacePicker id="join-place" value={place} onChange={setPlace} required />
-              </div>
 
               {role === "seeker" && (
                 <>
