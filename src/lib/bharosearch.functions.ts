@@ -56,7 +56,8 @@ const registerSchema = z.object({
   role: z.enum(["employer", "seeker"]),
   name: z.string().trim().min(2, "Enter a valid name").max(100),
   employerType: z.enum(["hospital", "clinic", "pharmacy"]).optional(),
-  place: z.string().trim().min(2, "Enter a village or town").max(80),
+  // Owner, 19 Dec 2026: town buttons removed; town is optional now.
+  place: z.string().trim().max(80).default(""),
   titles: z.array(z.string()).max(10).optional(),
   qualification: z.string().trim().max(120).optional(),
   experienceYears: z.number().int().min(0).max(60).optional(),
@@ -268,7 +269,7 @@ const createJobSchema = z.object({
   shift: z.enum(["day", "night", "rotating"]),
   experience: z.string().trim().max(80),
   qualification: z.string().trim().max(120),
-  place: z.string().trim().min(2).max(80),
+  place: z.string().trim().max(80).default(""),
   lastDate: z.string().nullable().optional(),
 });
 

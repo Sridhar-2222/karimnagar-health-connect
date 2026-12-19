@@ -41553,7 +41553,8 @@ var registerSchema = external_exports.object({
   role: external_exports.enum(["employer", "seeker"]),
   name: external_exports.string().trim().min(2, "Enter a valid name").max(100),
   employerType: external_exports.enum(["hospital", "clinic", "pharmacy"]).optional(),
-  place: external_exports.string().trim().min(2, "Enter a village or town").max(80),
+  // Owner, 19 Dec 2026: town buttons removed; town is optional now.
+  place: external_exports.string().trim().max(80).default(""),
   titles: external_exports.array(external_exports.string()).max(10).optional(),
   qualification: external_exports.string().trim().max(120).optional(),
   experienceYears: external_exports.number().int().min(0).max(60).optional(),
@@ -41703,7 +41704,7 @@ var createJobSchema = external_exports.object({
   shift: external_exports.enum(["day", "night", "rotating"]),
   experience: external_exports.string().trim().max(80),
   qualification: external_exports.string().trim().max(120),
-  place: external_exports.string().trim().min(2).max(80),
+  place: external_exports.string().trim().max(80).default(""),
   lastDate: external_exports.string().nullable().optional()
 });
 var createJob = createServerFn({ method: "POST" }).inputValidator((input2) => createJobSchema.parse(input2)).handler(async ({ data }) => {
