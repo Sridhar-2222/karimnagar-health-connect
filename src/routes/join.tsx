@@ -300,11 +300,7 @@ function JoinPage() {
                       );
                     })()}
                   </div>
-                  <div className="space-y-2">
-                    <label htmlFor="join-qual" className="block text-base font-extrabold text-foreground">{t("qualificationLabel", lang)}</label>
-                    <Chips options={["SSC", "Inter", "Degree", "ANM / GNM", "B.Sc Nursing", "D.Pharm / B.Pharm", "DMLT", "MBBS", "Other"].map((q) => [q, q])} value={qualification} onChange={setQualification} />
-                  </div>
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-4">
                     <div className="space-y-2">
                       <span className="block text-base font-extrabold text-foreground">{t("experienceLabel", lang)}</span>
                       <div className="flex items-center gap-3">
@@ -312,10 +308,6 @@ function JoinPage() {
                         <span className="min-w-14 text-center text-2xl font-extrabold text-foreground">{experienceYears}</span>
                         <button type="button" onClick={() => setExperienceYears((value) => Math.min(45, value + 1))} aria-label="Increase experience" className="tap-target flex w-14 items-center justify-center rounded-xl border-2 border-border bg-secondary text-foreground"><Plus className="size-6" /></button>
                       </div>
-                    </div>
-                    <div className="space-y-2">
-                      <label htmlFor="join-salary" className="block text-base font-extrabold text-foreground">{t("expectedSalaryLabel", lang)}</label>
-                      <Chips options={["10000", "15000", "20000", "25000", "30000", "40000"].map((v) => [v, `₹${Number(v).toLocaleString("en-IN")}`])} value={expectedSalary} onChange={setExpectedSalary} />
                     </div>
                   </div>
                   <div className="space-y-2">
