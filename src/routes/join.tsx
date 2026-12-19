@@ -158,10 +158,6 @@ function JoinPage() {
           </section>
         ) : (
           <>
-            <div className="flex items-center gap-2 rounded-2xl border border-seeker-border bg-seeker-soft p-3 font-extrabold text-seeker">
-              <CheckCircle2 className="size-6" />
-              {tr(lang, "WhatsApp ద్వారా లాగిన్ అయింది", "Logged in with WhatsApp")}
-            </div>
             <form onSubmit={handleSubmit} className="surface-card space-y-5 rounded-3xl p-5">
               <div className="space-y-2">
                 <label htmlFor="join-name" className="block text-base font-extrabold text-foreground">
@@ -316,7 +312,7 @@ function JoinPage() {
                   </div>
                   <div className="space-y-2">
                     <label htmlFor="join-qual" className="block text-base font-extrabold text-foreground">{t("qualificationLabel", lang)}</label>
-                    <VoiceInput id="join-qual" value={qualification} onChange={setQualification} placeholder="GNM, B.Sc, D.Pharm, DMLT" />
+                    <Chips options={["SSC", "Inter", "Degree", "ANM / GNM", "B.Sc Nursing", "D.Pharm / B.Pharm", "DMLT", "MBBS", "Other"].map((q) => [q, q])} value={qualification} onChange={setQualification} />
                   </div>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div className="space-y-2">
@@ -329,17 +325,16 @@ function JoinPage() {
                     </div>
                     <div className="space-y-2">
                       <label htmlFor="join-salary" className="block text-base font-extrabold text-foreground">{t("expectedSalaryLabel", lang)}</label>
-                      <VoiceInput id="join-salary" type="number" digitsOnly value={expectedSalary} onChange={setExpectedSalary} placeholder="15000" />
+                      <Chips options={["10000", "15000", "20000", "25000", "30000", "40000"].map((v) => [v, `₹${Number(v).toLocaleString("en-IN")}`])} value={expectedSalary} onChange={setExpectedSalary} />
                     </div>
                   </div>
                   <div className="space-y-2">
                     <label htmlFor="join-avail-date" className="block text-base font-extrabold text-foreground">{t("availableFromLabel", lang)}</label>
-                    <input id="join-avail-date" type="date" value={availableFrom} onChange={(event) => setAvailableFrom(event.target.value)} className="tap-target w-full rounded-xl border-2 border-input bg-card px-4 text-lg font-medium text-foreground focus:border-primary focus:outline-none" />
+                    <Chips options={[[daysFromToday(0), tr(lang, "ఇప్పుడే", "Now")], [daysFromToday(7), tr(lang, "1 వారంలో", "In 1 week")], [daysFromToday(30), tr(lang, "1 నెలలో", "In 1 month")]]} value={availableFrom} onChange={setAvailableFrom} />
                   </div>
                   <label className="flex min-h-16 cursor-pointer items-center justify-between gap-3 rounded-2xl border-2 border-seeker-border bg-seeker-soft p-4">
                     <div>
                       <span className="block text-base font-extrabold text-foreground">{t("iAmAvailable", lang)}</span>
-                      <span className="block text-xs font-medium text-muted-foreground">{t("iAmAvailableHint", lang)}</span>
                     </div>
                     <input type="checkbox" checked={isAvailable} onChange={(event) => setIsAvailable(event.target.checked)} className="size-7 accent-primary" />
                   </label>
@@ -355,4 +350,28 @@ function JoinPage() {
       </main>
     </>
   );
+}
+
+// Owner, 19 Dec 2026: "Keep only buttons" — choices are tap buttons, not typing boxes.
+function Chips({ options, value, onChange }: { options: [string, string][]; value: string; onChange: (v: string) => void }) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {options.map(([v, label]) => (
+        <button
+          key={v}
+          type="button"
+          onClick={() => onChange(value === v ? "" : v)}
+          className={`min-h-11 rounded-xl border px-3 text-sm font-bold ${value === v ? "border-primary bg-primary text-primary-foreground" : "border-border bg-secondary text-secondary-foreground"}`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function daysFromToday(days: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return d.toISOString().slice(0, 10);
 }
