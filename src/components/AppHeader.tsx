@@ -9,7 +9,7 @@ export function AppHeader({ pageKey }: { pageKey: string }) {
   const { lang, setLang, speaking, toggleSpeakPage, member } = useApp();
 
   return (
-    <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur">
+    <header className="sticky top-0 z-30 border-b border-border bg-white">
       <div className="mx-auto flex max-w-2xl items-center justify-between gap-1.5 px-2.5 py-2">
         <Link to="/" className="flex min-w-0 flex-1 items-center gap-2">
           <img

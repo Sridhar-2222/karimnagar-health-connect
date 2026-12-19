@@ -211,12 +211,11 @@ function JobsPage() {
               <span aria-label={tr(lang, "తీసివేయండి", "Clear")}>✕</span>
             </button>
           )}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
             <select aria-label={t("allRoles", lang)} value={roleFilter} onChange={(event) => { setRoleFilter(event.target.value); setGroupFilter(undefined); }} className="tap-target w-full rounded-xl border-2 border-input bg-card px-3 text-base font-bold text-foreground focus:border-primary focus:outline-none">
               <option value="all">{t("allRoles", lang)}</option>
               <RoleOptions lang={lang} />
             </select>
-            <VoiceInput value={placeFilter} onChange={setPlaceFilter} ariaLabel={t("allPlaces", lang)} placeholder={tr(lang, "ఊరు వెతకండి...", "Filter by town...")} />
           </div>
           <div className="grid grid-cols-2 gap-2">
             <button type="button" onClick={() => setSortBy("nearest")} className={`min-h-12 rounded-xl border-2 text-sm font-extrabold ${sortBy === "nearest" ? "border-primary bg-primary text-primary-foreground" : "border-border bg-secondary text-secondary-foreground"}`}>📍 {t("nearestFirst", lang)}</button>
@@ -236,26 +235,13 @@ function JobsPage() {
               const status = job.applicationStatus;
               return (
                 <article key={job.id} className={`surface-card space-y-4 rounded-3xl p-5 ${status === "interested" ? "border-2 border-employer" : ""}`}>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-start gap-3">
-                      <span className="flex size-13 shrink-0 items-center justify-center rounded-2xl bg-seeker-soft text-3xl">{role.icon}</span>
-                      <div>
-                        <h2 className="text-xl font-extrabold leading-tight text-foreground">{title}</h2>
-                        <p className="mt-0.5 text-sm font-bold text-primary">{employerTypeLabel(job)}</p>
-                        <p className="mt-1 font-display text-xs font-extrabold text-muted-foreground">{job.jobCode} · {job.createdAt.slice(0, 10)}</p>
-                        {Boolean(job.employerRatingCount) && <p className="mt-1 text-xs font-extrabold text-employer">⭐ {job.employerRatingAvg} ({job.employerRatingCount})</p>}
-                      </div>
+                  {/* Owner, 19 Dec 2026: "Keep only buttons." One line for the job, one for pay and place. */}
+                  <div className="flex items-center gap-3">
+                    <span className="text-3xl" aria-hidden="true">{role.icon}</span>
+                    <div className="min-w-0">
+                      <h2 className="text-xl font-extrabold leading-tight text-foreground">{title}</h2>
+                      <p className="truncate text-sm font-bold text-muted-foreground">₹{job.salaryMin.toLocaleString("en-IN")}–{job.salaryMax.toLocaleString("en-IN")} · {job.place}</p>
                     </div>
-                    <span className="shrink-0 rounded-xl bg-accent px-3 py-1 text-xs font-extrabold text-accent-foreground">{job.postsCount} {lang === "te" ? "పోస్టులు" : job.postsCount === 1 ? "post" : "posts"}</span>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2.5 rounded-2xl bg-background p-3.5 text-sm font-bold text-foreground">
-                    <div>₹{job.salaryMin.toLocaleString("en-IN")} – ₹{job.salaryMax.toLocaleString("en-IN")}<span className="text-xs font-medium text-muted-foreground">/{tr(lang, "నెల", "mo")}</span></div>
-                    <div>{shiftLabel(job.shift, lang)}</div>
-                    <div className="flex items-center gap-1.5"><MapPin className="size-4 shrink-0 text-primary" /><span className="truncate">{job.place}</span></div>
-                    {job.lastDate && <div className="flex items-center gap-1.5"><Calendar className="size-4 shrink-0 text-employer" /><span>{job.lastDate}</span></div>}
-                    {job.experience && <div className="flex items-center gap-1.5"><Briefcase className="size-4 shrink-0 text-muted-foreground" /><span className="truncate">{job.experience}</span></div>}
-                    {job.qualification && <div className="flex items-center gap-1.5"><GraduationCap className="size-4 shrink-0 text-muted-foreground" /><span className="truncate">{job.qualification}</span></div>}
                   </div>
 
                   {status === "interested" ? (
