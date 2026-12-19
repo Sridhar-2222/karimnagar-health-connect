@@ -310,3 +310,11 @@
 @utility safe-bottom-bar {
   padding-bottom: max(16px, env(safe-area-inset-bottom));
 }
+
+/* Resume maker: print only the resume sheet. */
+@media print {
+  body.print-resume * { visibility: hidden; }
+  body.print-resume #resume-sheet, body.print-resume #resume-sheet * { visibility: visible; }
+  body.print-resume #resume-sheet { position: absolute; left: 0; top: 0; width: 100%; }
+  body.print-resume #resume-sheet textarea { border: none; resize: none; }
+}
