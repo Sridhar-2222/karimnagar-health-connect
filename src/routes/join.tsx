@@ -300,10 +300,6 @@ function JoinPage() {
                       );
                     })()}
                   </div>
-                  <div className="space-y-2">
-                    <label htmlFor="join-qual" className="block text-base font-extrabold text-foreground">{t("qualificationLabel", lang)}</label>
-                    <Chips options={["SSC", "Inter", "Degree", "ANM / GNM", "B.Sc Nursing", "D.Pharm / B.Pharm", "DMLT", "MBBS", "Other"].map((q) => [q, q])} value={qualification} onChange={setQualification} />
-                  </div>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div className="space-y-2">
                       <span className="block text-base font-extrabold text-foreground">{t("experienceLabel", lang)}</span>
