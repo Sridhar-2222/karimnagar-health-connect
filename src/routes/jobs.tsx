@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { WhatsAppProofBadge } from "@/components/WhatsAppProofBadge";
 import { RoleOptions } from "@/components/RoleOptions";
 import { WhatsAppHelp } from "@/components/WhatsAppHelp";
+import { ResumeBox } from "@/components/ResumeBox";
 import { canSubmitSeekerProof } from "@/lib/whatsapp-profile";
 
 export const Route = createFileRoute("/jobs")({
@@ -202,6 +203,8 @@ function JobsPage() {
               : <a href={waLink(BOT_WORDS.seeker)} className="flex min-h-12 items-center rounded-xl bg-seeker px-4 text-sm font-extrabold text-seeker-foreground">📲 {tr(lang, "వాట్సాప్‌లో తెరవండి", "Open in WhatsApp")}</a>}
           </section>
         )}
+
+        <ResumeBox lang={lang} member={member} />
 
         <section className="surface-card space-y-3 rounded-2xl p-4">
           {circle && (
