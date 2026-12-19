@@ -235,12 +235,11 @@ function JobsPage() {
               const status = job.applicationStatus;
               return (
                 <article key={job.id} className={`surface-card space-y-4 rounded-3xl p-5 ${status === "interested" ? "border-2 border-employer" : ""}`}>
-                  {/* Owner, 19 Dec 2026: "Keep only buttons." One line for the job, one for pay and place. */}
+                  {/* Owner, 19 Dec 2026: only the job name and the Apply button. */}
                   <div className="flex items-center gap-3">
                     <span className="text-3xl" aria-hidden="true">{role.icon}</span>
                     <div className="min-w-0">
                       <h2 className="text-xl font-extrabold leading-tight text-foreground">{title}</h2>
-                      <p className="truncate text-sm font-bold text-muted-foreground">₹{job.salaryMin.toLocaleString("en-IN")}–{job.salaryMax.toLocaleString("en-IN")} · {job.place}</p>
                     </div>
                   </div>
 
