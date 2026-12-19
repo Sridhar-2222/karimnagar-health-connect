@@ -64,18 +64,18 @@ export function ResumeBox({ lang, member }: { lang: Lang; member: MemberProfile 
         {tr(lang, "రెజ్యూమ్ కావాలా?", "Want a resume?")} ▼
       </summary>
       <details className="mt-3">
-        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-center rounded-xl bg-primary px-4 text-base font-extrabold text-primary-foreground">
+        <summary className="tap-target flex cursor-pointer list-none items-center justify-center rounded-2xl bg-seeker px-6 text-lg font-extrabold text-seeker-foreground">
           {tr(lang, "రెజ్యూమ్ తయారు చేయండి", "Make resume")} ▼
         </summary>
-        <div id="resume-sheet" className="mt-3 space-y-3 rounded-xl bg-white p-4 text-foreground">
+        <div id="resume-sheet" className="mt-4 space-y-5">
           {FIELDS.map(([k, te, en]) => (
-            <label key={k} className="block space-y-1">
-              <span className="block text-sm font-extrabold">{tr(lang, te, en)}</span>
+            <label key={k} className="block space-y-2">
+              <span className="block text-base font-extrabold text-foreground">{tr(lang, te, en)}</span>
               <textarea
                 value={data[k]}
                 onChange={(e) => set(k, e.target.value)}
                 rows={k === "experience" || k === "skills" ? 3 : 1}
-                className={`w-full resize rounded-lg border border-border bg-white px-3 py-2 font-semibold focus:border-primary focus:outline-none ${k === "name" ? "text-xl" : "text-base"}`}
+                className="tap-target w-full resize-y rounded-xl border-2 border-input bg-card px-4 py-3 text-lg font-medium text-foreground focus:border-primary focus:outline-none"
               />
             </label>
           ))}
@@ -83,7 +83,7 @@ export function ResumeBox({ lang, member }: { lang: Lang; member: MemberProfile 
         <button
           type="button"
           onClick={print}
-          className="mt-3 min-h-12 w-full rounded-xl bg-whatsapp text-base font-extrabold text-whatsapp-foreground"
+          className="tap-target mt-5 w-full rounded-2xl bg-seeker px-6 text-xl font-extrabold text-seeker-foreground"
         >
           {tr(lang, "PDF సేవ్ చేయండి", "Save PDF")}
         </button>
